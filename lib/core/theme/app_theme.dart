@@ -3,6 +3,65 @@ import 'app_colors.dart';
 import 'app_text_styles.dart';
 
 class AppTheme {
+  static ThemeData darkTheme() {
+    const surface = Color(0xFF211D1E);
+    const background = Color(0xFF151213);
+    const text = Color(0xFFF5F1F1);
+    const secondaryText = Color(0xFFBEB5B6);
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      primaryColor: AppColors.primary,
+      scaffoldBackgroundColor: background,
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.primaryLight,
+        secondary: AppColors.accent,
+        surface: surface,
+        error: AppColors.error,
+        onPrimary: Colors.white,
+        onSecondary: Colors.white,
+        onSurface: text,
+        onError: Colors.white,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      cardTheme: const CardThemeData(
+        color: surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+      ),
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: surface,
+        labelTextStyle: WidgetStatePropertyAll(TextStyle(color: text)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF2B2627),
+        labelStyle: const TextStyle(color: secondaryText),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: Color(0xFF413A3B)),
+      textTheme: AppTextStyles.textTheme.apply(
+        bodyColor: text,
+        displayColor: text,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? AppColors.primaryLight : secondaryText,
+        ),
+      ),
+    );
+  }
+
   static ThemeData lightTheme() {
     return ThemeData(
       useMaterial3: true,

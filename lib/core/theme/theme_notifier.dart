@@ -34,6 +34,7 @@ final themeNotifierProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
 final appThemeProvider = Provider<ThemeData>((ref) {
   final themeMode = ref.watch(themeNotifierProvider);
 
-  // For now only light theme, extend with a darkTheme() in AppTheme later
-  return AppTheme.lightTheme();
+  return themeMode == ThemeMode.dark
+      ? AppTheme.darkTheme()
+      : AppTheme.lightTheme();
 });

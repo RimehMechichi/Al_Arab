@@ -1,4 +1,4 @@
-package com.example.alarab
+package com.alarab.news
 
 import io.flutter.embedding.android.FlutterActivity
 
