@@ -12,11 +12,21 @@ class AppColors {
   // Background & surfaces
   static const Color background = Color(0xFFECE7E7); // Light grey
   static const Color surface = Color(0xFFFFFFFF); // White for cards
+  static const Color surfaceSecondary = Color(0xFFF2F2F7);
 
   // Text colors
   static const Color textPrimary = Color(0xFF1A1A1A); // Almost black
   static const Color textSecondary = Color(0xFF6B6B6B); // Medium grey
+  static const Color textTertiary = Color(0xFF8E8E93);
   static const Color textHint = Color(0xFFB0B0B0); // Light grey
+
+  // Dark theme colors
+  static const Color darkBackground = Color(0xFF000000);
+  static const Color darkSurface = Color(0xFF1C1C1E);
+  static const Color darkSurfaceSecondary = Color(0xFF2C2C2E);
+  static const Color darkTextPrimary = Color(0xFFF2F2F7);
+  static const Color darkTextSecondary = Color(0xFFAEAEB2);
+  static const Color darkTextTertiary = Color(0xFF8E8E93);
 
   // Semantic colors
   static const Color success = Color(0xFF2E7D32);
@@ -40,7 +50,7 @@ class AppColors {
     BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1)),
   ];
 
-  // Backwards-compatible aliases used across the UI
+  // Aliases used by the onboarding and splash experiences.
   static const Color white = Color(0xFFFFFFFF);
   static const Color red = primary;
   static const Color redDeep = primaryDark;

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../../core/core.dart';
+
+import '../../../../core/core.dart';
 import '../bloc/feed_bloc.dart';
 import '../bloc/feed_event.dart';
 import '../bloc/feed_state.dart';
 import '../widgets/article_card.dart';
-import '../widgets/article_shimmer.dart';
-import '../widgets/category_chip.dart';
+import '../../../../shared/widgets/loaders.dart';
 
 class FeedPage extends StatefulWidget {
   const FeedPage({super.key});
@@ -16,36 +16,30 @@ class FeedPage extends StatefulWidget {
   State<FeedPage> createState() => _FeedPageState();
 }
 
-class _FeedPageState extends State<FeedPage>
-    with SingleTickerProviderStateMixin {
+class _FeedPageState extends State<FeedPage> {
   late ScrollController _scrollController;
-  final List<String> categories = [
-    'سياسة',
-    'رياضة',
-    'اقتصاد',
-    'فن',
-    'تكنولوجيا',
-    'علوم',
-    'الرئيسية',
-  ];
-
-  String selectedCategory = 'الرئيسية';
+  String _selectedCategory = 'الرئيسية';
   final TextEditingController _searchController = TextEditingController();
-  bool isSearching = false;
+
+  final List<String> _categories = [
+    'الرئيسية',
+    'سياسة',
+    'اقتصاد',
+    'رياضة',
+    'ثقافة',
+    'تكنولوجيا',
+  ];
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
-
-    // Fetch initial feed
     context.read<FeedBloc>().add(const FetchFeedEvent());
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -53,326 +47,230 @@ class _FeedPageState extends State<FeedPage>
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 500) {
+        _scrollController.position.maxScrollExtent - 200) {
       context.read<FeedBloc>().add(const LoadMoreArticlesEvent());
     }
   }
 
-  void _onCategorySelected(String category) {
-    setState(() {
-      selectedCategory = category;
-      isSearching = false;
-      _searchController.clear();
-    });
-
-    if (category == 'الرئيسية') {
-      context.read<FeedBloc>().add(const FetchFeedEvent());
-    } else {
-      context.read<FeedBloc>().add(
-        FetchFeedByCategoryEvent(category: category),
-      );
-    }
-  }
-
-  void _onSearch(String query) {
-    if (query.isEmpty) {
-      setState(() => isSearching = false);
-      _onCategorySelected(selectedCategory);
-    } else {
-      setState(() => isSearching = true);
-      context.read<FeedBloc>().add(SearchArticlesEvent(query));
-    }
-  }
-
-  void _onRefresh() {
-    context.read<FeedBloc>().add(const RefreshFeedEvent());
+  Future<void> _onRefresh() async {
+    final bloc = context.read<FeedBloc>();
+    bloc.add(const RefreshFeedEvent());
+    await bloc.stream.firstWhere(
+      (state) => state is FeedLoaded || state is FeedEmpty || state is FeedError,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          // Custom App Bar
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: AppColors.primary,
-            elevation: 0,
-            toolbarHeight: isSearching ? 120 : 80,
-            title: Align(
-              alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
-              child: Text(
-                isSearching ? 'بحث' : 'العرب',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            actions: [
-              if (!isSearching)
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: IconButton(
-                    icon: const Icon(Icons.refresh),
-                    onPressed: _onRefresh,
-                    tooltip: 'تحديث',
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      setState(() {
-                        isSearching = false;
-                        _searchController.clear();
-                      });
-                      _onCategorySelected(selectedCategory);
-                    },
-                  ),
-                ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              collapseMode: CollapseMode.pin,
-              background: Container(
-                color: AppColors.primary,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    if (isSearching)
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: _onSearch,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'ابحث عن أخبار...',
-                            hintStyle: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: Colors.white30,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: Colors.white30,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Colors.white),
-                            ),
-                            filled: true,
-                            fillColor: Colors.white10,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.search,
-                              color: Colors.white70,
-                              size: 18,
-                            ),
-                          ),
-                          textDirection: TextDirection.rtl,
-                        ),
-                      ),
-                    if (!isSearching)
-                      SizedBox(
-                        height: 50,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.screenPadding,
-                              vertical: AppSpacing.sm,
-                            ),
-                            child: Row(
-                              children: [
-                                for (int i = 0; i < categories.length; i++)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      right: AppSpacing.sm,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // iOS-style Search Bar
+            _buildSearchBar(),
+            // Category Pills
+            _buildCategoryPills(),
+            // Feed Content
+            Expanded(
+              child: BlocBuilder<FeedBloc, FeedState>(
+                builder: (context, state) {
+                  if (state is FeedLoading) {
+                    return const _FeedSkeleton();
+                  } else if (state is FeedEmpty) {
+                    return EmptyState(
+                      title: 'No articles found',
+                      message: 'Try adjusting your search or filters',
+                      icon: Icons.search_off_outlined,
+                      buttonText: 'Refresh',
+                      onButtonPressed: _onRefresh,
+                    );
+                  } else if (state is FeedError) {
+                    return ErrorState(
+                      title: 'Oops!',
+                      message: state.message,
+                      onRetry: _onRefresh,
+                    );
+                  } else if (state is FeedLoaded) {
+                    return RefreshIndicator(
+                      onRefresh: _onRefresh,
+                      color: AppColors.primary,
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: state.hasReachedMax
+                            ? state.articles.length
+                            : state.articles.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index < state.articles.length) {
+                            final article = state.articles[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: ArticleCard(
+                                article: article,
+                                onTap: () => context.pushNamed(
+                                  AppRoutes.article,
+                                  pathParameters: {'id': article.id},
+                                  extra: article,
+                                ),
+                                onBookmarkToggle: (isBookmarked) {
+                                  context.read<FeedBloc>().add(
+                                    ToggleBookmarkEvent(
+                                      articleId: article.id,
+                                      isBookmarked: isBookmarked,
                                     ),
-                                    child: CategoryChip(
-                                      category: categories[i],
-                                      isSelected:
-                                          selectedCategory == categories[i],
-                                      onTap: () =>
-                                          _onCategorySelected(categories[i]),
-                                    ),
+                                  );
+                                },
+                              ),
+                            );
+                          } else {
+                            return const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Center(
+                                child: SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.primary,
                                   ),
-                              ],
-                            ),
-                          ),
-                        ),
+                                ),
+                              ),
+                            );
+                          }
+                        },
                       ),
-                  ],
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSecondary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (query) {
+                  if (query.isNotEmpty) {
+                    context.read<FeedBloc>().add(SearchArticlesEvent(query));
+                  } else {
+                    context.read<FeedBloc>().add(const FetchFeedEvent());
+                  }
+                },
+                style: const TextStyle(fontSize: 17),
+                decoration: InputDecoration(
+                  hintText: 'Search articles...',
+                  hintStyle: const TextStyle(color: AppColors.textTertiary),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: AppColors.textTertiary,
+                    size: 20,
+                  ),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            context.read<FeedBloc>().add(const FetchFeedEvent());
+                          },
+                          icon: const Icon(
+                            Icons.cancel,
+                            color: AppColors.textTertiary,
+                            size: 20,
+                          ),
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
             ),
-          ),
-          // Feed Content
-          BlocBuilder<FeedBloc, FeedState>(
-            builder: (context, state) {
-              if (state is FeedLoading) {
-                return SliverFillRemaining(
-                  child: SingleChildScrollView(child: FeedLoadingWidget()),
-                );
-              } else if (state is FeedEmpty) {
-                return SliverFillRemaining(
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.newspaper,
-                          size: 80,
-                          color: AppColors.textHint,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Text(
-                          isSearching
-                              ? 'لا توجد نتائج بحث'
-                              : 'لا توجد أخبار متاحة',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        ElevatedButton.icon(
-                          onPressed: _onRefresh,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('حاول مرة أخرى'),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              } else if (state is FeedError) {
-                return SliverFillRemaining(
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          size: 80,
-                          color: AppColors.error,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                          ),
-                          child: Text(
-                            state.message,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        ElevatedButton.icon(
-                          onPressed: _onRefresh,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('حاول مرة أخرى'),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              } else if (state is FeedLoaded) {
-                return SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      if (index < state.articles.length) {
-                        final article = state.articles[index];
-                        return ArticleCard(
-                          article: article,
-                          onTap: () {
-                            context.pushNamed(
-                              AppRoutes.article,
-                              pathParameters: {'id': article.id},
-                              extra: article,
-                            );
-                          },
-                          onBookmarkToggle: (isBookmarked) {
-                            context.read<FeedBloc>().add(
-                              ToggleBookmarkEvent(
-                                articleId: article.id,
-                                isBookmarked: isBookmarked,
-                              ),
-                            );
-                          },
-                        );
-                      } else if (!state.hasReachedMax) {
-                        // Show loading indicator when reaching the end
-                        return const Padding(
-                          padding: EdgeInsets.all(AppSpacing.lg),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        );
-                      } else {
-                        // Show end of feed message
-                        return Padding(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: Center(
-                            child: Text(
-                              'لا توجد أخبار إضافية',
-                              style: TextStyle(
-                                color: AppColors.textHint,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    childCount: state.hasReachedMax
-                        ? state.articles.length
-                        : state.articles.length + 1,
-                  ),
-                );
-              }
-
-              return const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
-              );
-            },
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _onRefresh,
-        backgroundColor: AppColors.primary,
-        child: const Icon(Icons.refresh),
+    );
+  }
+
+  Widget _buildCategoryPills() {
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _categories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final category = _categories[index];
+          final isSelected = category == _selectedCategory;
+
+          return GestureDetector(
+            onTap: () {
+              setState(() => _selectedCategory = category);
+              if (category == 'الرئيسية') {
+                context.read<FeedBloc>().add(const FetchFeedEvent());
+              } else {
+                context.read<FeedBloc>().add(
+                  FetchFeedByCategoryEvent(category: category),
+                );
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.primary : AppColors.surfaceSecondary,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Center(
+                child: Text(
+                  category,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
+    );
+  }
+
+}
+
+class _FeedSkeleton extends StatelessWidget {
+  const _FeedSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: 5,
+      itemBuilder: (context, index) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSecondary,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          height: 180,
+        );
+      },
     );
   }
 }

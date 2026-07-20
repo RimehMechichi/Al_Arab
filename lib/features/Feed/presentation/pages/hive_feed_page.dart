@@ -100,7 +100,6 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
               ],
             ),
           ),
-          bottomNavigationBar: const _BottomNavBar(),
         ),
       ),
     );
@@ -544,82 +543,6 @@ class _FeedSkeleton extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Bottom navigation bar
-// ---------------------------------------------------------------------------
-class _BottomNavBar extends StatelessWidget {
-  const _BottomNavBar();
-
-  @override
-  Widget build(BuildContext context) {
-    const items = [
-      _NavItem(icon: Icons.home, label: 'الرئيسية'),
-      _NavItem(icon: Icons.grid_view_outlined, label: 'الأقسام'),
-      _NavItem(icon: Icons.play_circle_outline, label: 'فيديو'),
-      _NavItem(icon: Icons.bookmark_border, label: 'محفوظاتي'),
-      _NavItem(icon: Icons.person_outline, label: 'حسابي'),
-    ];
-
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          boxShadow: AppColors.softShadow,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            for (int i = 0; i < items.length; i++)
-              _BottomNavButton(item: items[i], selected: i == 0),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem {
-  final IconData icon;
-  final String label;
-
-  const _NavItem({required this.icon, required this.label});
-}
-
-class _BottomNavButton extends StatelessWidget {
-  final _NavItem item;
-  final bool selected;
-
-  const _BottomNavButton({required this.item, required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textHint;
-    return InkWell(
-      onTap: () {},
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(item.icon, size: 22, color: color),
-            const SizedBox(height: 4),
-            Text(
-              item.label,
-              style: TextStyle(
-                fontSize: 10.5,
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

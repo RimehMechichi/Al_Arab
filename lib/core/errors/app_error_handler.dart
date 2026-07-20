@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../shared/widgets/shared_widgets.dart';
+import '../../shared/widgets/dialogs.dart';
 import 'app_exceptions.dart';
 
 class AppErrorHandler {

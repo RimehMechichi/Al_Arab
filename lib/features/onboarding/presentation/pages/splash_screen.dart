@@ -82,7 +82,7 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 650),
-        pageBuilder: (_, animation, __) => FadeTransition(
+        pageBuilder: (_, animation, _) => FadeTransition(
           opacity: animation,
           child: const OnboardingScreen(),
         ),
@@ -208,7 +208,7 @@ class _LogoReveal extends StatelessWidget {
               borderRadius: BorderRadius.circular(26),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(.45),
+                  color: Colors.black.withValues(alpha: .45),
                   blurRadius: 50,
                   offset: const Offset(0, 18),
                 ),
@@ -255,7 +255,7 @@ class _PulseRing extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withOpacity(.55),
+                  color: Colors.white.withValues(alpha: .55),
                   width: 1.5,
                 ),
               ),

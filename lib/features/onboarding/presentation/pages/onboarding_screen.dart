@@ -94,15 +94,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  void _finishOnboarding() {
-    // Mark onboarding as seen and navigate to the app entry point.
-    // TODO: replace with your app's real entry point / auth flow.
-    SharedPreferences.getInstance().then((prefs) {
-      prefs.setBool('seenOnboarding', true);
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const _PlaceholderHome()),
-      );
-    });
+  Future<void> _finishOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('seenOnboarding', true);
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const _PlaceholderHome()),
+    );
   }
 
   @override
@@ -213,7 +212,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             backgroundColor: AppColors.red,
-                            shadowColor: AppColors.red.withOpacity(.5),
+                            shadowColor: AppColors.red.withValues(alpha: .5),
                             elevation: 10,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -314,7 +313,7 @@ class _CtaSlide extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.red.withOpacity(.45),
+                      color: AppColors.red.withValues(alpha: .45),
                       blurRadius: 30,
                       offset: const Offset(0, 12),
                     ),

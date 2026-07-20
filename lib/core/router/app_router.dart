@@ -7,9 +7,8 @@ import '../../features/Feed/presentation/pages/article_detail_page.dart';
 import '../../features/Feed/presentation/pages/bookmarks_page.dart';
 import '../../features/Feed/presentation/pages/feed_page.dart';
 import '../../features/Feed/presentation/pages/hive_feed_page.dart';
-import '../../features/newspaper/presentation/pages/issues_page.dart';
-import '../../features/Notifications/presentation/pages/notifications_page.dart';
 import '../../features/Profile/presentation/pages/profile_page.dart';
+import '../../features/video/presentation/pages/videos_page.dart';
 import 'app_router_shell.dart';
 import 'app_routes.dart';
 
@@ -38,23 +37,23 @@ GoRouter createAppRouter({
         ]),
         StatefulShellBranch(routes: [
           GoRoute(
+            path: AppRoutes.categoriesPath,
+            name: AppRoutes.categories,
+            builder: (_, _) => const FeedPage(),
+          ),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: AppRoutes.videosPath,
+            name: AppRoutes.videos,
+            builder: (_, _) => const VideosPage(),
+          ),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(
             path: AppRoutes.bookmarksPath,
             name: AppRoutes.bookmarks,
             builder: (_, _) => const BookmarksPage(),
-          ),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: AppRoutes.notificationsPath,
-            name: AppRoutes.notifications,
-            builder: (_, _) => const NotificationsPage(),
-          ),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: AppRoutes.issuesPath,
-            name: AppRoutes.issues,
-            builder: (_, _) => const IssuesPage(),
           ),
         ]),
         StatefulShellBranch(routes: [

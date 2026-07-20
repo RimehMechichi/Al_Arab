@@ -21,7 +21,10 @@ class IllustrationStage extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: [AppColors.paper, AppColors.paper.withOpacity(0)],
+                colors: [
+                  AppColors.paper,
+                  AppColors.paper.withValues(alpha: 0),
+                ],
               ),
             ),
           ),
@@ -40,7 +43,7 @@ class _DashedRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.red.withOpacity(.22)
+      ..color = AppColors.red.withValues(alpha: .22)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
@@ -85,7 +88,7 @@ class _GlobePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4;
     final faint = Paint()
-      ..color = AppColors.red.withOpacity(.55)
+      ..color = AppColors.red.withValues(alpha: .55)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 
@@ -166,7 +169,10 @@ class AlertIcon extends StatelessWidget {
   Widget _line(double widthFactor) {
     return FractionallySizedBox(
       widthFactor: widthFactor,
-      child: Container(height: 2, color: AppColors.red.withOpacity(.6)),
+      child: Container(
+        height: 2,
+        color: AppColors.red.withValues(alpha: .6),
+      ),
     );
   }
 }
