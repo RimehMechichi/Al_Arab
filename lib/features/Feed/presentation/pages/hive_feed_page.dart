@@ -18,8 +18,12 @@ class HiveFeedPage extends StatefulWidget {
 
 class _HiveFeedPageState extends State<HiveFeedPage> {
   static const _home = 'الرئيسية';
-  static const _tabs = [_home, 'تونس', 'العالم', 'اقتصاد'];
+  static const _tabs = ['رأي', 'اقتصاد', 'سياسة', _home];
   String _selectedTab = _home;
+
+  // Replace with your real breaking-news feed / bloc state.
+  static const _breakingNews =
+      'عاجل: جولة جديدة من أستانة لبحث اللجنة الدستورية السورية';
 
   @override
   void initState() {
@@ -52,58 +56,173 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: AppColors.primary,
-        systemNavigationBarColor: AppColors.surface,
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: AppColors.background,
       ),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: Column(
-            children: [
-              _Masthead(
-                tabs: _tabs,
-                selectedTab: _selectedTab,
-                onSelected: _selectTab,
-              ),
-              Expanded(
-                child: BlocBuilder<FeedBloc, FeedState>(
-                  builder: (context, state) {
-                    return switch (state) {
-                      FeedLoaded() => _FeedList(
-                        articles: state.articles,
-                        onRefresh: _refresh,
-                      ),
-                      FeedEmpty() => _FeedMessage(
-                        icon: Icons.article_outlined,
-                        message: 'لا توجد أخبار في هذا القسم حالياً',
-                        action: _refresh,
-                      ),
-                      FeedError() => _FeedMessage(
-                        icon: Icons.cloud_off_outlined,
-                        message: 'تعذر تحميل الأخبار المحفوظة',
-                        action: _refresh,
-                      ),
-                      _ => const _FeedSkeleton(),
-                    };
-                  },
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: Column(
+              children: [
+                const _TopBar(),
+                _BreakingNewsBanner(text: _breakingNews),
+                _CategoryTabs(
+                  tabs: _tabs,
+                  selectedTab: _selectedTab,
+                  onSelected: _selectTab,
                 ),
-              ),
-            ],
+                Expanded(
+                  child: BlocBuilder<FeedBloc, FeedState>(
+                    builder: (context, state) {
+                      return switch (state) {
+                        FeedLoaded() => _FeedList(
+                          articles: state.articles,
+                          onRefresh: _refresh,
+                        ),
+                        FeedEmpty() => _FeedMessage(
+                          icon: Icons.article_outlined,
+                          message: 'لا توجد أخبار في هذا القسم حالياً',
+                          action: _refresh,
+                        ),
+                        FeedError() => _FeedMessage(
+                          icon: Icons.cloud_off_outlined,
+                          message: 'تعذر تحميل الأخبار المحفوظة',
+                          action: _refresh,
+                        ),
+                        _ => const _FeedSkeleton(),
+                      };
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
+          bottomNavigationBar: const _BottomNavBar(),
         ),
       ),
     );
   }
 }
 
-class _Masthead extends StatelessWidget {
+// ---------------------------------------------------------------------------
+// Top bar: search — logo — menu
+// ---------------------------------------------------------------------------
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          _RoundIconButton(icon: Icons.search, onTap: () {}),
+          const Spacer(),
+          Text(
+            'العرب',
+            style: TextStyle(
+              color: AppColors.primary,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              letterSpacing: .2,
+            ),
+          ),
+          const Spacer(),
+          _RoundIconButton(icon: Icons.menu, onTap: () {}),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _RoundIconButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: Icon(icon, size: 20, color: AppColors.textSecondary),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Breaking news banner
+// ---------------------------------------------------------------------------
+class _BreakingNewsBanner extends StatelessWidget {
+  final String text;
+
+  const _BreakingNewsBanner({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Category tabs (pill-style, selected = filled black)
+// ---------------------------------------------------------------------------
+class _CategoryTabs extends StatelessWidget {
   final List<String> tabs;
   final String selectedTab;
   final ValueChanged<String> onSelected;
 
-  const _Masthead({
+  const _CategoryTabs({
     required this.tabs,
     required this.selectedTab,
     required this.onSelected,
@@ -111,70 +230,49 @@ class _Masthead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.primary,
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 112,
-          child: Column(
-            children: [
-              const Expanded(
-                child: Center(
-                  child: Text(
-                    'العرب',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .2,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(
-                height: 48,
-                child: Row(
-                  children: tabs.map((tab) {
-                    final selected = selectedTab == tab;
-                    return Expanded(
-                      child: InkWell(
-                        onTap: () => onSelected(tab),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              tab,
-                              style: TextStyle(
-                                color: selected ? Colors.white : Colors.white60,
-                                fontSize: 14,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              width: selected ? 50 : 0,
-                              height: 2,
-                              color: Colors.white,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
+    return SizedBox(
+      height: 56,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
         ),
+        itemCount: tabs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final tab = tabs[index];
+          final selected = tab == selectedTab;
+          return InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => onSelected(tab),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.textPrimary : AppColors.surface,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                tab,
+                style: TextStyle(
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+// ---------------------------------------------------------------------------
+// Feed list: featured card + "أهم العناوين" headlines list
+// ---------------------------------------------------------------------------
 class _FeedList extends StatelessWidget {
   final List<ArticleEntity> articles;
   final RefreshCallback onRefresh;
@@ -183,10 +281,15 @@ class _FeedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (articles.isEmpty) return const SizedBox.shrink();
+
+    final featured = articles.first;
+    final rest = articles.skip(1).toList();
+
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: onRefresh,
-      child: ListView.separated(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
@@ -194,21 +297,32 @@ class _FeedList extends StatelessWidget {
           AppSpacing.lg,
           AppSpacing.xl,
         ),
-        itemCount: articles.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final article = articles[index];
-          return GestureDetector(
-            onTap: () => context.pushNamed(
-              AppRoutes.article,
-              pathParameters: {'id': article.id},
-              extra: article,
+        children: [
+          _FeaturedArticle(article: featured),
+          const SizedBox(height: 22),
+          Text(
+            'أهم العناوين',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
             ),
-            child: index == 0
-                ? _FeaturedArticle(article: article)
-                : _CompactArticle(article: article),
-          );
-        },
+          ),
+          const SizedBox(height: 14),
+          ...rest.map(
+            (article) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: GestureDetector(
+                onTap: () => context.pushNamed(
+                  AppRoutes.article,
+                  pathParameters: {'id': article.id},
+                  extra: article,
+                ),
+                child: _HeadlineTile(article: article),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -221,173 +335,156 @@ class _FeaturedArticle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 156,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: const Color(0xFFAAA6A6),
+    return GestureDetector(
+      onTap: () => context.pushNamed(
+        AppRoutes.article,
+        pathParameters: {'id': article.id},
+        extra: article,
       ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFB9B5B5), Color(0xFF9B9898)],
-              ),
-            ),
+      child: Container(
+        height: 200,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF3A2A28), Color(0xFF1C1210)],
           ),
-          const Center(
-            child: Icon(Icons.public, size: 46, color: Color(0x33FFFFFF)),
-          ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: _CategoryBadge(article.category),
-          ),
-          Positioned(top: 7, left: 7, child: _BookmarkButton(article: article)),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              color: const Color(0xA6605E5E),
-              child: Text(
-                article.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: 14,
+              right: 14,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Text(
+                      'تحليل',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(width: 5),
+                    CircleAvatar(radius: 2.5, backgroundColor: Colors.white),
+                  ],
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      article.category,
+                      style: const TextStyle(
+                        color: Color(0xFFD9A441),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      article.title,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _CompactArticle extends StatelessWidget {
+class _HeadlineTile extends StatelessWidget {
   final ArticleEntity article;
 
-  const _CompactArticle({required this.article});
+  const _HeadlineTile({required this.article});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 98),
-      padding: const EdgeInsets.fromLTRB(13, 10, 11, 11),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.softShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _CategoryBadge(article.category),
-              const Spacer(),
-              _BookmarkButton(article: article, compact: true),
+              Text(
+                article.category,
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                article.title,
+                textAlign: TextAlign.right,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 14.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _relativeTime(article.publishedAt),
+                style: const TextStyle(
+                  color: AppColors.textHint,
+                  fontSize: 11.5,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 5),
-          Text(
-            article.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 14,
-              height: 1.35,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            '${article.author} · ${_relativeTime(article.publishedAt)}',
-            style: const TextStyle(
-              color: AppColors.textHint,
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryBadge extends StatelessWidget {
-  final String label;
-
-  const _CategoryBadge(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.accent,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          height: 1.2,
-          fontWeight: FontWeight.w700,
         ),
-      ),
-    );
-  }
-}
-
-class _BookmarkButton extends StatelessWidget {
-  final ArticleEntity article;
-  final bool compact;
-
-  const _BookmarkButton({required this.article, this.compact = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      constraints: BoxConstraints.tightFor(
-        width: compact ? 28 : 34,
-        height: compact ? 28 : 34,
-      ),
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-      style: compact
-          ? null
-          : IconButton.styleFrom(backgroundColor: const Color(0xCCFFFFFF)),
-      tooltip: article.isBookmarked ? 'إزالة من المحفوظات' : 'حفظ الخبر',
-      onPressed: () => context.read<FeedBloc>().add(
-        ToggleBookmarkEvent(
-          articleId: article.id,
-          isBookmarked: !article.isBookmarked,
+        const SizedBox(width: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: 88,
+            height: 88,
+            color: const Color(0xFF2E2A29),
+          ),
         ),
-      ),
-      icon: Icon(
-        article.isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-        size: compact ? 18 : 19,
-        color: article.isBookmarked
-            ? AppColors.primary
-            : AppColors.textSecondary,
-      ),
+      ],
     );
   }
 }
 
+// ---------------------------------------------------------------------------
+// Empty / error / skeleton states
+// ---------------------------------------------------------------------------
 class _FeedMessage extends StatelessWidget {
   final IconData icon;
   final String message;
@@ -426,15 +523,101 @@ class _FeedSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      children: List.generate(
-        4,
-        (index) => Container(
-          height: index == 0 ? 156 : 98,
-          margin: const EdgeInsets.only(bottom: 12),
+      children: [
+        Container(
+          height: 200,
           decoration: BoxDecoration(
-            color: index == 0 ? const Color(0xFFB8B4B4) : Colors.white70,
+            color: const Color(0xFFDAD6D6),
             borderRadius: BorderRadius.circular(18),
           ),
+        ),
+        const SizedBox(height: 22),
+        ...List.generate(
+          3,
+          (index) => Container(
+            height: 88,
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.white70,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bottom navigation bar
+// ---------------------------------------------------------------------------
+class _BottomNavBar extends StatelessWidget {
+  const _BottomNavBar();
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      _NavItem(icon: Icons.home, label: 'الرئيسية'),
+      _NavItem(icon: Icons.grid_view_outlined, label: 'الأقسام'),
+      _NavItem(icon: Icons.play_circle_outline, label: 'فيديو'),
+      _NavItem(icon: Icons.bookmark_border, label: 'محفوظاتي'),
+      _NavItem(icon: Icons.person_outline, label: 'حسابي'),
+    ];
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          boxShadow: AppColors.softShadow,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            for (int i = 0; i < items.length; i++)
+              _BottomNavButton(item: items[i], selected: i == 0),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  final IconData icon;
+  final String label;
+
+  const _NavItem({required this.icon, required this.label});
+}
+
+class _BottomNavButton extends StatelessWidget {
+  final _NavItem item;
+  final bool selected;
+
+  const _BottomNavButton({required this.item, required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.primary : AppColors.textHint;
+    return InkWell(
+      onTap: () {},
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(item.icon, size: 22, color: color),
+            const SizedBox(height: 4),
+            Text(
+              item.label,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );

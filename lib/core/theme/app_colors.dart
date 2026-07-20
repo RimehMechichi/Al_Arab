@@ -39,4 +39,14 @@ class AppColors {
   static const List<BoxShadow> softShadow = [
     BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1)),
   ];
+
+  // Backwards-compatible aliases used across the UI
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color red = primary;
+  static const Color redDeep = primaryDark;
+  static const Color gold = Color(0xFFD4AF37);
+  static const Color goldSoft = Color(0xFFEDCF9A);
+  static const Color cream = Color(0xFFF7F2EA);
+  static const Color paper = surface;
+  static const Color dotInactive = Color(0xFFE0E0E0);
 }

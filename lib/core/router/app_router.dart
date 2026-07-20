@@ -7,7 +7,7 @@ import '../../features/Feed/presentation/pages/article_detail_page.dart';
 import '../../features/Feed/presentation/pages/bookmarks_page.dart';
 import '../../features/Feed/presentation/pages/feed_page.dart';
 import '../../features/Feed/presentation/pages/hive_feed_page.dart';
-import '../../features/Issues/presentation/pages/issues_page.dart';
+import '../../features/newspaper/presentation/pages/issues_page.dart';
 import '../../features/Notifications/presentation/pages/notifications_page.dart';
 import '../../features/Profile/presentation/pages/profile_page.dart';
 import 'app_router_shell.dart';

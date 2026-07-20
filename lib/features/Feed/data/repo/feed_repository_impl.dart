@@ -1,4 +1,3 @@
-import 'package:dartz/dartz.dart';
 import '../../domain/entities/article_entity.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../datasource/feed_local_datasource.dart';
