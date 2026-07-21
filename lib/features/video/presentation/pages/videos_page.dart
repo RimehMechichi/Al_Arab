@@ -16,7 +16,7 @@ class VideosPage extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFBF8F2),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           bottom: false,
           child: CustomScrollView(
@@ -25,7 +25,9 @@ class VideosPage extends StatelessWidget {
               const SliverToBoxAdapter(child: _VideoHeader()),
               const SliverToBoxAdapter(child: _LiveVideo()),
               const SliverToBoxAdapter(child: _FeaturedDetails()),
-              const SliverToBoxAdapter(child: Divider(color: Color(0xFFE6D9C4))),
+              SliverToBoxAdapter(
+                child: Divider(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
                 sliver: SliverList.list(
@@ -83,21 +85,26 @@ class _VideoHeader extends StatelessWidget {
 }
 
 class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({required this.icon, required this.onPressed, this.iconColor = AppColors.textPrimary});
+  const _RoundIconButton({required this.icon, required this.onPressed, this.iconColor});
 
   final IconData icon;
   final VoidCallback onPressed;
-  final Color iconColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: const Color(0xFFF2EDDF),
+      color: colors.surface,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
-        child: SizedBox(width: 42, height: 42, child: Icon(icon, color: iconColor, size: 23)),
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: Icon(icon, color: iconColor ?? colors.onSurface, size: 23),
+        ),
       ),
     );
   }
@@ -156,14 +163,15 @@ class _FeaturedDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 21),
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 21),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('البث المباشر لجلسة البرلمان الكويتي', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.4)),
-          SizedBox(height: 10),
-          Text('12,430 مشاهدة الآن', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          const Text('البث المباشر لجلسة البرلمان الكويتي', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.4)),
+          const SizedBox(height: 10),
+          Text('12,430 مشاهدة الآن', style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant)),
         ],
       ),
     );
@@ -175,11 +183,11 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
-        Text('فيديوهات أخرى', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        SizedBox(width: 14),
-        Expanded(child: Divider(color: Color(0xFFDECEB5), thickness: 1.5)),
+        const Text('فيديوهات أخرى', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(width: 14),
+        Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant, thickness: 1.5)),
       ],
     );
   }

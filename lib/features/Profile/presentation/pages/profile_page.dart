@@ -1,99 +1,483 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/core.dart';
+import '../../../../core/preferences/interest_preferences.dart';
 
 class ProfilePage extends StatefulWidget {
-  final VoidCallback onLogout;
-  final ValueChanged<bool> onDarkModeChanged;
-
   const ProfilePage({
     super.key,
     required this.onLogout,
     required this.onDarkModeChanged,
   });
 
+  final VoidCallback onLogout;
+  final ValueChanged<bool> onDarkModeChanged;
+
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  static const _suggestedInterests = <String>[
+    'سياسة', 'اقتصاد', 'رأي', 'ثقافة وفنون', 'رياضة',
+    'منوعات', 'فيديو', 'العالم', 'العدد الورقي',
+  ];
+
   bool _breakingNews = true;
   bool _dailyEdition = true;
+  bool _loadingInterests = true;
+  List<String> _interests = const [];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-    appBar: AppBar(
-      title: const Text('حسابي'),
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
-    ),
-    body: ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [
-      const Card(
-        elevation: 0,
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          child: Row(children: [
-            CircleAvatar(radius: 34, backgroundColor: AppColors.primary,
-              child: Icon(Icons.person, size: 38, color: Colors.white)),
-            SizedBox(width: AppSpacing.md),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('مستخدم العرب', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-              SizedBox(height: 4),
-              Text('reader@alarab.co.uk', style: TextStyle(color: AppColors.textSecondary)),
-            ]),
+  void initState() {
+    super.initState();
+    _loadInterests();
+  }
+
+  Future<void> _loadInterests() async {
+    final interests = await InterestPreferences.load();
+    if (!mounted) return;
+    setState(() {
+      _interests = interests;
+      _loadingInterests = false;
+    });
+  }
+
+  Future<void> _openInterestEditor() async {
+    final updated = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _InterestEditor(
+        initialInterests: _interests,
+        suggestedInterests: _suggestedInterests,
+      ),
+    );
+    if (updated == null) return;
+    final uniqueInterests = updated.toSet().toList();
+    await InterestPreferences.save(uniqueInterests);
+    if (mounted) setState(() => _interests = uniqueInterests);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xl,
+            ),
+            children: [
+              const _PageTitle(),
+              const SizedBox(height: AppSpacing.md),
+              const _ProfileCard(),
+              const SizedBox(height: AppSpacing.lg),
+              _SectionTitle(
+                title: 'اهتماماتي',
+                actionLabel: 'تعديل',
+                onAction: _openInterestEditor,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _InterestsCard(
+                loading: _loadingInterests,
+                interests: _interests,
+                onAdd: _openInterestEditor,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const _SectionTitle(title: 'التفضيلات'),
+              const SizedBox(height: AppSpacing.sm),
+              _SettingsCard(children: [
+                _SettingSwitch(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'تنبيهات الأخبار العاجلة',
+                  value: _breakingNews,
+                  onChanged: (value) => setState(() => _breakingNews = value),
+                ),
+                _SettingSwitch(
+                  icon: Icons.newspaper_outlined,
+                  title: 'إشعار النسخة اليومية',
+                  value: _dailyEdition,
+                  onChanged: (value) => setState(() => _dailyEdition = value),
+                ),
+                _SettingSwitch(
+                  icon: Icons.dark_mode_outlined,
+                  title: 'الوضع الداكن',
+                  value: theme.brightness == Brightness.dark,
+                  onChanged: widget.onDarkModeChanged,
+                  showDivider: false,
+                ),
+              ]),
+              const SizedBox(height: AppSpacing.lg),
+              const _SectionTitle(title: 'المزيد'),
+              const SizedBox(height: AppSpacing.sm),
+              const _SettingsCard(children: [
+                _SettingLink(icon: Icons.language_rounded, title: 'اللغة', value: 'العربية'),
+                _SettingLink(icon: Icons.info_outline_rounded, title: 'عن صحيفة العرب'),
+                _SettingLink(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'سياسة الخصوصية',
+                  showDivider: false,
+                ),
+              ]),
+              const SizedBox(height: AppSpacing.lg),
+              OutlinedButton.icon(
+                onPressed: widget.onLogout,
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('تسجيل الخروج'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  side: const BorderSide(color: AppColors.error),
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'الإصدار 1.0.0',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageTitle extends StatelessWidget {
+  const _PageTitle();
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(children: [
+      Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(color: theme.colorScheme.surface, shape: BoxShape.circle),
+        child: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
+      ),
+      const SizedBox(width: 12),
+      Text(
+        'حسابي',
+        style: theme.textTheme.titleLarge?.copyWith(
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ]);
+  }
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard();
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: const BoxDecoration(
+            gradient: AppColors.primaryGradient,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.person_rounded, size: 34, color: Colors.white),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              'مستخدم العرب',
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text('reader@alarab.co.uk', style: theme.textTheme.bodySmall),
           ]),
         ),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      _Section(children: [
-        SwitchListTile(
-          title: const Text('تنبيهات الأخبار العاجلة'),
-          secondary: const Icon(Icons.notifications_active_outlined),
-          value: _breakingNews,
-          onChanged: (value) => setState(() => _breakingNews = value),
-        ),
-        SwitchListTile(
-          title: const Text('إشعار النسخة اليومية'),
-          secondary: const Icon(Icons.newspaper_outlined),
-          value: _dailyEdition,
-          onChanged: (value) => setState(() => _dailyEdition = value),
-        ),
-        SwitchListTile(
-          title: const Text('الوضع الداكن'),
-          secondary: const Icon(Icons.dark_mode_outlined),
-          value: Theme.of(context).brightness == Brightness.dark,
-          onChanged: widget.onDarkModeChanged,
-        ),
       ]),
-      const SizedBox(height: AppSpacing.md),
-      _Section(children: [
-        ListTile(leading: const Icon(Icons.language), title: const Text('اللغة'),
-          trailing: const Text('العربية', style: TextStyle(color: AppColors.textSecondary))),
-        const ListTile(leading: Icon(Icons.info_outline), title: Text('عن صحيفة العرب'), trailing: Icon(Icons.chevron_left)),
-        const ListTile(leading: Icon(Icons.privacy_tip_outlined), title: Text('سياسة الخصوصية'), trailing: Icon(Icons.chevron_left)),
-      ]),
-      const SizedBox(height: AppSpacing.md),
-      OutlinedButton.icon(
-        onPressed: widget.onLogout,
-        icon: const Icon(Icons.logout),
-        label: const Text('تسجيل الخروج'),
-        style: OutlinedButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size.fromHeight(48)),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.actionLabel, this.onAction});
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
       ),
-      const SizedBox(height: AppSpacing.md),
-      const Text('الإصدار 1.0.0', textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.textHint, fontSize: 12)),
-    ]),
+    ),
+    if (actionLabel != null)
+      TextButton(
+        onPressed: onAction,
+        child: Text(actionLabel!, style: const TextStyle(color: AppColors.primary)),
+      ),
+  ]);
+}
+
+class _InterestsCard extends StatelessWidget {
+  const _InterestsCard({required this.loading, required this.interests, required this.onAdd});
+  final bool loading;
+  final List<String> interests;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: loading
+          ? const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          : Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final interest in interests)
+                Chip(
+                  label: Text(interest),
+                  avatar: const Icon(Icons.check_rounded, size: 16, color: AppColors.primary),
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  side: BorderSide.none,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+              ActionChip(
+                onPressed: onAdd,
+                avatar: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
+                label: Text(interests.isEmpty ? 'أضف اهتماماتك' : 'إضافة اهتمام'),
+                labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                backgroundColor: AppColors.primary,
+                side: BorderSide.none,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              ),
+            ]),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Column(children: children),
   );
 }
 
-class _Section extends StatelessWidget {
-  final List<Widget> children;
-  const _Section({required this.children});
+class _SettingSwitch extends StatelessWidget {
+  const _SettingSwitch({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.showDivider = true,
+  });
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final bool showDivider;
 
   @override
-  Widget build(BuildContext context) => Card(
-    elevation: 0,
-    child: Column(children: children),
+  Widget build(BuildContext context) => Column(children: [
+    SwitchListTile(
+      secondary: _SettingIcon(icon: icon),
+      title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+      value: value,
+      onChanged: onChanged,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+    ),
+    if (showDivider) const Divider(indent: 58),
+  ]);
+}
+
+class _SettingLink extends StatelessWidget {
+  const _SettingLink({required this.icon, required this.title, this.value, this.showDivider = true});
+  final IconData icon;
+  final String title;
+  final String? value;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    ListTile(
+      leading: _SettingIcon(icon: icon),
+      title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+      trailing: value == null
+          ? const Icon(Icons.chevron_left_rounded, size: 20)
+          : Text(value!, style: Theme.of(context).textTheme.bodySmall),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+    ),
+    if (showDivider) const Divider(indent: 58),
+  ]);
+}
+
+class _SettingIcon extends StatelessWidget {
+  const _SettingIcon({required this.icon});
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Icon(icon, size: 19, color: AppColors.primary),
   );
+}
+
+class _InterestEditor extends StatefulWidget {
+  const _InterestEditor({required this.initialInterests, required this.suggestedInterests});
+  final List<String> initialInterests;
+  final List<String> suggestedInterests;
+
+  @override
+  State<_InterestEditor> createState() => _InterestEditorState();
+}
+
+class _InterestEditorState extends State<_InterestEditor> {
+  late final Set<String> _selected = widget.initialInterests.toSet();
+  final _customController = TextEditingController();
+
+  @override
+  void dispose() {
+    _customController.dispose();
+    super.dispose();
+  }
+
+  void _toggle(String interest) => setState(() {
+    if (!_selected.add(interest)) _selected.remove(interest);
+  });
+
+  void _addCustomInterest() {
+    final interest = _customController.text.trim();
+    if (interest.isEmpty) return;
+    setState(() {
+      _selected.add(interest);
+      _customController.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final choices = {...widget.suggestedInterests, ..._selected}.toList();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg, 12, AppSpacing.lg,
+          MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'تعديل اهتماماتي',
+                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Text('اختر المواضيع التي تريد أن تظهر في موجزك.', style: theme.textTheme.bodySmall),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final interest in choices)
+                  FilterChip(
+                    label: Text(interest),
+                    selected: _selected.contains(interest),
+                    onSelected: (_) => _toggle(interest),
+                    selectedColor: AppColors.primary,
+                    checkmarkColor: Colors.white,
+                    labelStyle: TextStyle(
+                      color: _selected.contains(interest)
+                          ? Colors.white
+                          : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    side: BorderSide.none,
+                  ),
+              ]),
+              const SizedBox(height: AppSpacing.lg),
+              Text('أضف موضوعاً آخر', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.sm),
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: _customController,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _addCustomInterest(),
+                    decoration: const InputDecoration(hintText: 'مثال: سفر أو صحة'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                IconButton.filled(
+                  onPressed: _addCustomInterest,
+                  icon: const Icon(Icons.add_rounded),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, _selected.toList()),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(
+                  'حفظ الاهتمامات (${_selected.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -51,6 +51,7 @@ class ArticleCard extends StatelessWidget {
   }
 
   Widget _buildImage(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Stack(
       children: [
         ClipRRect(
@@ -64,7 +65,7 @@ class ArticleCard extends StatelessWidget {
               if (loadingProgress == null) return child;
               return Container(
                 height: 200,
-                color: AppColors.surfaceSecondary,
+                color: colors.surfaceContainerHighest,
                 child: const Center(
                   child: CircularProgressIndicator(),
                 ),
@@ -72,10 +73,10 @@ class ArticleCard extends StatelessWidget {
             },
             errorBuilder: (_, _, _) => Container(
               height: 200,
-              color: AppColors.surfaceSecondary,
-              child: const Icon(
+              color: colors.surfaceContainerHighest,
+              child: Icon(
                 Icons.image_outlined,
-                color: AppColors.textTertiary,
+                color: colors.onSurfaceVariant,
                 size: 40,
               ),
             ),
@@ -105,14 +106,14 @@ class ArticleCard extends StatelessWidget {
               onTap: onBookmarkTap,
               child: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: colors.surface,
                   shape: BoxShape.circle,
                   boxShadow: AppColors.softShadow,
                 ),
                 child: Icon(
                   isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  color: isBookmarked ? AppColors.accent : AppColors.textTertiary,
+                  color: isBookmarked ? AppColors.accent : colors.onSurfaceVariant,
                   size: 18,
                 ),
               ),
@@ -123,6 +124,7 @@ class ArticleCard extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
@@ -131,7 +133,9 @@ class ArticleCard extends StatelessWidget {
           if (subtitle != null && subtitle!.isNotEmpty) ...[
             Text(
               subtitle!,
-              style: AppTextStyles.articleSubtitle,
+              style: AppTextStyles.articleSubtitle.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -139,7 +143,7 @@ class ArticleCard extends StatelessWidget {
           ],
           Text(
             title,
-            style: AppTextStyles.articleTitle,
+            style: AppTextStyles.articleTitle.copyWith(color: colors.onSurface),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -147,7 +151,9 @@ class ArticleCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               date!,
-              style: AppTextStyles.articleDate,
+              style: AppTextStyles.articleDate.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ],
         ],
@@ -179,6 +185,7 @@ class ListTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -209,9 +216,9 @@ class ListTileCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -221,18 +228,18 @@ class ListTileCard extends StatelessWidget {
             if (trailingText != null) ...[
               Text(
                 trailingText!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 8),
             ],
             ?trailing,
             if (onTap != null)
-              const Icon(
+              Icon(
                 Icons.chevron_right,
-                color: AppColors.textTertiary,
+                color: colors.onSurfaceVariant,
                 size: 20,
               ),
           ],

@@ -153,6 +153,7 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Widget _buildSearchBar() {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
@@ -160,7 +161,7 @@ class _FeedPageState extends State<FeedPage> {
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.surfaceSecondary,
+                color: colors.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: TextField(
@@ -172,13 +173,13 @@ class _FeedPageState extends State<FeedPage> {
                     context.read<FeedBloc>().add(const FetchFeedEvent());
                   }
                 },
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: 17, color: colors.onSurface),
                 decoration: InputDecoration(
                   hintText: 'Search articles...',
-                  hintStyle: const TextStyle(color: AppColors.textTertiary),
-                  prefixIcon: const Icon(
+                  hintStyle: TextStyle(color: colors.onSurfaceVariant),
+                  prefixIcon: Icon(
                     Icons.search,
-                    color: AppColors.textTertiary,
+                    color: colors.onSurfaceVariant,
                     size: 20,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
@@ -187,9 +188,9 @@ class _FeedPageState extends State<FeedPage> {
                             _searchController.clear();
                             context.read<FeedBloc>().add(const FetchFeedEvent());
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.cancel,
-                            color: AppColors.textTertiary,
+                            color: colors.onSurfaceVariant,
                             size: 20,
                           ),
                         )
@@ -206,6 +207,7 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   Widget _buildCategoryPills() {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -231,7 +233,7 @@ class _FeedPageState extends State<FeedPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : AppColors.surfaceSecondary,
+                color: isSelected ? AppColors.primary : colors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Center(
@@ -240,7 +242,7 @@ class _FeedPageState extends State<FeedPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                    color: isSelected ? Colors.white : colors.onSurface,
                   ),
                 ),
               ),
@@ -258,6 +260,7 @@ class _FeedSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: 5,
@@ -265,7 +268,7 @@ class _FeedSkeleton extends StatelessWidget {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceSecondary,
+            color: colors.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
           ),
           height: 180,

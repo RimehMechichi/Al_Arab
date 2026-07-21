@@ -84,6 +84,26 @@ class FeedRepositoryImpl implements FeedRepository {
   }
 
   @override
+  Future<List<ArticleEntity>> searchArticles(String query) async {
+    final normalized = query.trim().toLowerCase();
+    final cachedArticles = await localDataSource.getCachedArticles();
+    return cachedArticles
+        .where((article) {
+          final searchable = [
+            article.title,
+            article.subtitle,
+            article.description,
+            article.author,
+            article.category,
+            ...article.tags,
+          ].join(' ').toLowerCase();
+          return searchable.contains(normalized);
+        })
+        .map((article) => article.toEntity())
+        .toList();
+  }
+
+  @override
   Future<void> cacheArticles(List<ArticleEntity> articles) async {
     final models = articles
         .map((entity) => ArticleModel.fromEntity(entity))

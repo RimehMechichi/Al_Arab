@@ -82,7 +82,7 @@ class _LoginPageState extends State<LoginPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF4EFE5),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           bottom: false,
           child: LayoutBuilder(
@@ -197,11 +197,12 @@ class _LoginCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(22, 31, 22, 24),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFDF9),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(17),
         boxShadow: const [
           BoxShadow(color: Color(0x12000000), blurRadius: 24, offset: Offset(0, 8)),
@@ -215,9 +216,9 @@ class _LoginCard extends StatelessWidget {
             style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 7),
-          const Text(
+          Text(
             'اختر إحدى الطرق التالية لتسجيل الدخول',
-            style: TextStyle(fontSize: 14, color: Color(0xFF866D56)),
+            style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 26),
           if (showEmailForm)
@@ -264,15 +265,16 @@ class _LoginChoices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _LoginButton(
           title: 'المتابعة عبر Google',
           icon: const _GoogleIcon(),
-          backgroundColor: const Color(0xFFFFFDF9),
-          foregroundColor: Colors.black,
-          borderColor: const Color(0xFFE3D3B9),
+          backgroundColor: colors.surface,
+          foregroundColor: colors.onSurface,
+          borderColor: colors.outlineVariant,
           isLoading: isLoading,
           onTap: onGoogle,
         ),
@@ -290,29 +292,29 @@ class _LoginChoices extends StatelessWidget {
           onTap: onFacebook,
         ),
         const SizedBox(height: 29),
-        const Row(
+        Row(
           children: [
-            Expanded(child: Divider(color: Color(0xFFDCCCAF), thickness: 1.3)),
+            Expanded(child: Divider(color: colors.outlineVariant, thickness: 1.3)),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
-              child: Text('أو', style: TextStyle(color: Color(0xFF856F5A))),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text('أو', style: TextStyle(color: colors.onSurfaceVariant)),
             ),
-            Expanded(child: Divider(color: Color(0xFFDCCCAF), thickness: 1.3)),
+            Expanded(child: Divider(color: colors.outlineVariant, thickness: 1.3)),
           ],
         ),
         const SizedBox(height: 28),
         _LoginButton(
           title: 'المتابعة كزائر',
           icon: const Icon(Icons.person, color: Color(0xFF51358D), size: 22),
-          backgroundColor: const Color(0xFFF3EBDD),
-          foregroundColor: Colors.black,
-          borderColor: const Color(0xFFE0D5C3),
+          backgroundColor: colors.surfaceContainerHighest,
+          foregroundColor: colors.onSurface,
+          borderColor: colors.outlineVariant,
           onTap: onGuest,
         ),
         const SizedBox(height: 17),
         TextButton.icon(
           onPressed: onEmail,
-          icon: const Icon(Icons.email, size: 15, color: Color(0xFFE8D8E5)),
+          icon: const Icon(Icons.email, size: 15, color: AppColors.primary),
           label: const Text(
             'تسجيل الدخول بالبريد الإلكتروني',
             style: TextStyle(
@@ -486,10 +488,11 @@ class _TermsText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Text.rich(
-      const TextSpan(
-        style: TextStyle(fontSize: 12, color: Color(0xFF836D58), height: 1.65),
-        children: [
+      TextSpan(
+        style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant, height: 1.65),
+        children: const [
           TextSpan(text: 'بالمتابعة أنت توافق على '),
           TextSpan(
             text: 'شروط الاستخدام',

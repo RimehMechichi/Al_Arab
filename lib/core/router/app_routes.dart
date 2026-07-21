@@ -1,6 +1,9 @@
 class AppRoutes {
+  static const splash = 'splash';
+  static const onboarding = 'onboarding';
   static const login = 'login';
   static const home = 'home';
+  static const interests = 'interests';
   static const categories = 'categories';
   static const videos = 'videos';
   static const feed = 'feed';
@@ -9,9 +12,13 @@ class AppRoutes {
   static const issues = 'issues';
   static const profile = 'profile';
   static const article = 'article';
+  static const search = 'search';
 
+  static const splashPath = '/';
+  static const onboardingPath = '/onboarding';
   static const loginPath = '/login';
   static const homePath = '/home';
+  static const interestsPath = '/interests';
   static const categoriesPath = '/categories';
   static const videosPath = '/videos';
   static const feedPath = '/feed';
@@ -20,6 +27,7 @@ class AppRoutes {
   static const issuesPath = '/issues';
   static const profilePath = '/profile';
   static const articlePath = '/article/:id';
+  static const searchPath = '/search';
 
   const AppRoutes._();
 }

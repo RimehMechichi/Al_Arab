@@ -39,9 +39,11 @@ class AppShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!isLoading) return child;
 
+    final colors = Theme.of(context).colorScheme;
+
     return Shimmer.fromColors(
-      baseColor: AppColors.surfaceSecondary,
-      highlightColor: AppColors.surface,
+      baseColor: colors.surfaceContainerHighest,
+      highlightColor: colors.surface,
       child: child,
     );
   }
@@ -66,6 +68,7 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -75,24 +78,24 @@ class EmptyState extends StatelessWidget {
             Icon(
               icon,
               size: 72,
-              color: AppColors.textTertiary,
+              color: colors.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: colors.onSurface,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                color: AppColors.textSecondary,
+                color: colors.onSurfaceVariant,
               ),
             ),
             if (buttonText != null && onButtonPressed != null) ...[
@@ -124,6 +127,7 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -138,19 +142,19 @@ class ErrorState extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               title ?? 'Something went wrong',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: colors.onSurface,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                color: AppColors.textSecondary,
+                color: colors.onSurfaceVariant,
               ),
             ),
             if (onRetry != null) ...[

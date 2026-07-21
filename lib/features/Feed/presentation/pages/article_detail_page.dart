@@ -51,6 +51,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
   @override
   Widget build(BuildContext context) {
     final article = widget.article;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -72,20 +73,20 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                           article.imageUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Container(
-                            color: AppColors.surfaceSecondary,
-                            child: const Icon(
+                            color: colors.surfaceContainerHighest,
+                            child: Icon(
                               Icons.image_outlined,
                               size: 60,
-                              color: AppColors.textTertiary,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         )
                       : Container(
-                          color: AppColors.surfaceSecondary,
-                          child: const Icon(
+                          color: colors.surfaceContainerHighest,
+                          child: Icon(
                             Icons.image_outlined,
                             size: 60,
-                            color: AppColors.textTertiary,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                   // Gradient overlay for readability
@@ -145,7 +146,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                         if (article.category.isNotEmpty)
                           Text(
                             article.category,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white70,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -196,17 +197,17 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                         children: [
                           Text(
                             article.author.isNotEmpty ? article.author : 'Alarab',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: colors.onSurface,
                             ),
                           ),
                           Text(
                             _formatDate(article.publishedAt),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -219,10 +220,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                 if (article.subtitle.isNotEmpty) ...[
                   Text(
                     article.subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
+                      color: colors.onSurfaceVariant,
                       height: 1.6,
                     ),
                   ),
@@ -231,10 +232,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                 // Body
                 Text(
                   article.description.isNotEmpty ? article.description : article.subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     height: 1.8,
-                    color: AppColors.textPrimary,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -328,6 +329,7 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -344,7 +346,7 @@ class _ActionButton extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: isActive ? AppColors.primary : AppColors.textSecondary,
+                color: isActive ? AppColors.primary : colors.onSurfaceVariant,
                 size: 22,
               ),
               const SizedBox(height: 2),
@@ -352,7 +354,7 @@ class _ActionButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isActive ? AppColors.primary : AppColors.textSecondary,
+                  color: isActive ? AppColors.primary : colors.onSurfaceVariant,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),

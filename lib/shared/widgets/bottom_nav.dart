@@ -14,7 +14,7 @@ class AppBottomNavBar extends StatelessWidget {
 
   static const _items = [
     _NavItem(icon: Icons.home, label: 'الرئيسية'),
-    _NavItem(icon: Icons.grid_view_outlined, label: 'الأقسام'),
+    _NavItem(icon: Icons.edit_note_rounded, label: 'رأي'),
     _NavItem(icon: Icons.play_circle_outline, label: 'فيديو'),
     _NavItem(icon: Icons.bookmark_border, label: 'محفوظاتي'),
     _NavItem(icon: Icons.person_outline, label: 'حسابي'),
@@ -22,13 +22,16 @@ class AppBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SafeArea(
       top: false,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          boxShadow: AppColors.softShadow,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          boxShadow: theme.brightness == Brightness.light
+              ? AppColors.softShadow
+              : const [],
         ),
         child: Row(
           children: [
@@ -67,7 +70,9 @@ class _BottomNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textHint;
+    final color = selected
+        ? AppColors.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return InkWell(
       onTap: onTap,

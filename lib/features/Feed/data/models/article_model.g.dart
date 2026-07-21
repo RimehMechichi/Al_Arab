@@ -24,13 +24,14 @@ class ArticleModelAdapter extends TypeAdapter<ArticleModel> {
       publishedAt: fields[7] as DateTime,
       isBookmarked: fields[8] as bool? ?? false,
       viewCount: fields[9] as int? ?? 0,
+      tags: (fields[10] as List?)?.cast<String>() ?? const [],
     );
   }
 
   @override
   void write(BinaryWriter writer, ArticleModel object) {
     writer
-      ..writeByte(10)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(object.id)
       ..writeByte(1)
@@ -50,7 +51,9 @@ class ArticleModelAdapter extends TypeAdapter<ArticleModel> {
       ..writeByte(8)
       ..write(object.isBookmarked)
       ..writeByte(9)
-      ..write(object.viewCount);
+      ..write(object.viewCount)
+      ..writeByte(10)
+      ..write(object.tags);
   }
 
   @override

@@ -9,6 +9,7 @@ class IllustrationStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
     return SizedBox(
       width: 230,
       height: 230,
@@ -22,8 +23,8 @@ class IllustrationStage extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.paper,
-                  AppColors.paper.withValues(alpha: 0),
+                  surface,
+                  surface.withValues(alpha: 0),
                 ],
               ),
             ),

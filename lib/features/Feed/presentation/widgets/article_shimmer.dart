@@ -7,16 +7,17 @@ class ArticleShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Shimmer.fromColors(
-      baseColor: AppColors.background,
-      highlightColor: Colors.grey[300]!,
+      baseColor: colors.surfaceContainerHighest,
+      highlightColor: colors.surface,
       child: Container(
         margin: const EdgeInsets.symmetric(
           horizontal: AppSpacing.screenPadding,
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(AppSpacing.cardBorderRadius),
         ),
         child: Column(
@@ -26,8 +27,8 @@ class ArticleShimmer extends StatelessWidget {
             Container(
               height: 180,
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AppColors.background,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(AppSpacing.cardBorderRadius),
                   topRight: Radius.circular(AppSpacing.cardBorderRadius),
@@ -44,7 +45,7 @@ class ArticleShimmer extends StatelessWidget {
                     height: 12,
                     width: 80,
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -53,7 +54,7 @@ class ArticleShimmer extends StatelessWidget {
                     height: 14,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -62,7 +63,7 @@ class ArticleShimmer extends StatelessWidget {
                     height: 14,
                     width: 200,
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -74,7 +75,7 @@ class ArticleShimmer extends StatelessWidget {
                         height: 11,
                         width: 100,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -82,7 +83,7 @@ class ArticleShimmer extends StatelessWidget {
                         height: 11,
                         width: 80,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),

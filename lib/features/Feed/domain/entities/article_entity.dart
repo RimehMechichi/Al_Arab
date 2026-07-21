@@ -11,6 +11,7 @@ class ArticleEntity extends Equatable {
   final DateTime publishedAt;
   final bool isBookmarked;
   final int viewCount;
+  final List<String> tags;
 
   const ArticleEntity({
     required this.id,
@@ -23,6 +24,7 @@ class ArticleEntity extends Equatable {
     required this.publishedAt,
     this.isBookmarked = false,
     this.viewCount = 0,
+    this.tags = const [],
   });
 
   // CopyWith method for immutable updates
@@ -37,6 +39,7 @@ class ArticleEntity extends Equatable {
     DateTime? publishedAt,
     bool? isBookmarked,
     int? viewCount,
+    List<String>? tags,
   }) {
     return ArticleEntity(
       id: id ?? this.id,
@@ -49,6 +52,7 @@ class ArticleEntity extends Equatable {
       publishedAt: publishedAt ?? this.publishedAt,
       isBookmarked: isBookmarked ?? this.isBookmarked,
       viewCount: viewCount ?? this.viewCount,
+      tags: tags ?? this.tags,
     );
   }
 
@@ -64,5 +68,6 @@ class ArticleEntity extends Equatable {
     publishedAt,
     isBookmarked,
     viewCount,
+    tags,
   ];
 }

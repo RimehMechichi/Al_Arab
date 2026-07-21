@@ -9,6 +9,7 @@ abstract class FeedRepository {
   });
   Future<ArticleEntity> getArticleDetail(String articleId);
   Future<List<ArticleEntity>> getCachedArticles();
+  Future<List<ArticleEntity>> searchArticles(String query);
   Future<void> cacheArticles(List<ArticleEntity> articles);
   Future<void> toggleBookmark(String articleId, bool isBookmarked);
 }

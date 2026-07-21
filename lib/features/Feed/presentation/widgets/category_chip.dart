@@ -15,6 +15,7 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -23,9 +24,9 @@ class CategoryChip extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.accent : Colors.white,
+          color: isSelected ? AppColors.accent : colors.surface,
           border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.textHint,
+            color: isSelected ? AppColors.accent : colors.outlineVariant,
             width: 1,
           ),
           borderRadius: BorderRadius.circular(20),
@@ -36,7 +37,7 @@ class CategoryChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+            color: isSelected ? Colors.white : colors.onSurfaceVariant,
           ),
         ),
       ),

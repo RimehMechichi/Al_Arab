@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/core.dart';
+import '../../../../../core/preferences/interest_preferences.dart';
 import '../../domain/entities/article_entity.dart';
 import '../bloc/feed_bloc.dart';
 import '../bloc/feed_event.dart';
@@ -18,7 +19,8 @@ class HiveFeedPage extends StatefulWidget {
 
 class _HiveFeedPageState extends State<HiveFeedPage> {
   static const _home = 'الرئيسية';
-  static const _tabs = ['رأي', 'اقتصاد', 'سياسة', _home];
+  List<String> _tabs = const [_home];
+  List<String> _interests = const [];
   String _selectedTab = _home;
 
   // Replace with your real breaking-news feed / bloc state.
@@ -28,7 +30,34 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
   @override
   void initState() {
     super.initState();
-    context.read<FeedBloc>().add(const FetchFeedEvent());
+    InterestPreferences.changes.addListener(_onInterestsChanged);
+    _loadPersonalizedFeed();
+  }
+
+  @override
+  void dispose() {
+    InterestPreferences.changes.removeListener(_onInterestsChanged);
+    super.dispose();
+  }
+
+  void _onInterestsChanged() {
+    _applyInterests(InterestPreferences.changes.value);
+  }
+
+  Future<void> _loadPersonalizedFeed() async {
+    final interests = await InterestPreferences.load();
+    if (!mounted) return;
+    _applyInterests(interests);
+  }
+
+  void _applyInterests(List<String> interests) {
+    if (!mounted) return;
+    setState(() {
+      _interests = interests;
+      _tabs = [...interests, _home];
+      if (!_tabs.contains(_selectedTab)) _selectedTab = _home;
+    });
+    context.read<FeedBloc>().add(FetchPersonalizedFeedEvent(interests));
   }
 
   void _selectTab(String tab) {
@@ -36,7 +65,7 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
     setState(() => _selectedTab = tab);
     context.read<FeedBloc>().add(
       tab == _home
-          ? const FetchFeedEvent()
+          ? FetchPersonalizedFeedEvent(_interests)
           : FetchFeedByCategoryEvent(category: tab),
     );
   }
@@ -44,7 +73,7 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
   Future<void> _refresh() async {
     context.read<FeedBloc>().add(
       _selectedTab == _home
-          ? const RefreshFeedEvent()
+          ? FetchPersonalizedFeedEvent(_interests)
           : FetchFeedByCategoryEvent(category: _selectedTab),
     );
     await context.read<FeedBloc>().stream.firstWhere(
@@ -55,19 +84,21 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppColors.background,
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
       ),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: theme.scaffoldBackgroundColor,
           body: SafeArea(
             child: Column(
               children: [
-                const _TopBar(),
+                _TopBar(onSearch: () => context.pushNamed(AppRoutes.search)),
                 _BreakingNewsBanner(text: _breakingNews),
                 _CategoryTabs(
                   tabs: _tabs,
@@ -110,7 +141,9 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
 // Top bar: search — logo — menu
 // ---------------------------------------------------------------------------
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.onSearch});
+
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +154,7 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _RoundIconButton(icon: Icons.search, onTap: () {}),
+          _RoundIconButton(icon: Icons.search, onTap: onSearch),
           const Spacer(),
           Text(
             'العرب',
@@ -148,8 +181,9 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: AppColors.surface,
+      color: colors.surface,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -157,7 +191,7 @@ class _RoundIconButton extends StatelessWidget {
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Icon(icon, size: 20, color: AppColors.textSecondary),
+          child: Icon(icon, size: 20, color: colors.onSurfaceVariant),
         ),
       ),
     );
@@ -229,6 +263,7 @@ class _CategoryTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       height: 56,
       child: ListView.separated(
@@ -250,13 +285,13 @@ class _CategoryTabs extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               decoration: BoxDecoration(
-                color: selected ? AppColors.textPrimary : AppColors.surface,
+                color: selected ? AppColors.primary : colors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 tab,
                 style: TextStyle(
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: selected ? Colors.white : colors.onSurfaceVariant,
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -280,6 +315,7 @@ class _FeedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (articles.isEmpty) return const SizedBox.shrink();
 
     final featured = articles.first;
@@ -302,7 +338,7 @@ class _FeedList extends StatelessWidget {
           Text(
             'أهم العناوين',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
               fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
@@ -357,7 +393,10 @@ class _FeaturedArticle extends StatelessWidget {
               top: 14,
               right: 14,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(14),
@@ -428,6 +467,7 @@ class _HeadlineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -450,7 +490,7 @@ class _HeadlineTile extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: colors.onSurface,
                   fontSize: 14.5,
                   height: 1.35,
                   fontWeight: FontWeight.w700,
@@ -459,8 +499,8 @@ class _HeadlineTile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 _relativeTime(article.publishedAt),
-                style: const TextStyle(
-                  color: AppColors.textHint,
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
                   fontSize: 11.5,
                 ),
               ),
@@ -497,13 +537,14 @@ class _FeedMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: AppColors.textHint),
+            Icon(icon, size: 52, color: colors.onSurfaceVariant),
             const SizedBox(height: 14),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 14),
@@ -520,13 +561,14 @@ class _FeedSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         Container(
           height: 200,
           decoration: BoxDecoration(
-            color: const Color(0xFFDAD6D6),
+            color: colors.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(18),
           ),
         ),
@@ -537,7 +579,7 @@ class _FeedSkeleton extends StatelessWidget {
             height: 88,
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.white70,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(12),
             ),
           ),

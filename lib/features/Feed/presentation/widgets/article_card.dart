@@ -31,6 +31,7 @@ class ArticleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -58,16 +59,16 @@ class ArticleCard extends StatelessWidget {
                   child: Container(
                     height: 180,
                     width: double.infinity,
-                    color: AppColors.background,
+                    color: colors.surfaceContainerHighest,
                     child: Image.network(
                       article.imageUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: AppColors.background,
-                          child: const Icon(
+                          color: colors.surfaceContainerHighest,
+                          child: Icon(
                             Icons.image_not_supported,
-                            color: AppColors.textHint,
+                            color: colors.onSurfaceVariant,
                             size: 40,
                           ),
                         );
@@ -101,8 +102,8 @@ class ArticleCard extends StatelessWidget {
                     ),
                     child: Text(
                       article.category,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: colors.surface,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
@@ -130,7 +131,7 @@ class ArticleCard extends StatelessWidget {
                             : Icons.bookmark_border,
                         color: article.isBookmarked
                             ? AppColors.primary
-                            : AppColors.textSecondary,
+                            : colors.onSurfaceVariant,
                         size: 18,
                       ),
                     ),
@@ -152,7 +153,7 @@ class ArticleCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
+                      color: colors.onSurfaceVariant,
                       height: 1.4,
                     ),
                   ),
@@ -179,9 +180,9 @@ class ArticleCard extends StatelessWidget {
                           article.author,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: colors.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -189,9 +190,9 @@ class ArticleCard extends StatelessWidget {
                       const SizedBox(width: AppSpacing.sm),
                       Text(
                         _formatDate(article.publishedAt),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textHint,
+                          color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
@@ -201,17 +202,17 @@ class ArticleCard extends StatelessWidget {
                   // Views count
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.visibility,
                         size: 12,
-                        color: AppColors.textHint,
+                        color: colors.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '${article.viewCount} views',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: AppColors.textHint,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],

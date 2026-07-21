@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,12 +18,35 @@ Future<void> main() async {
 
   final articlesBox = await Hive.openBox<ArticleModel>('feed_articles_v1');
   final bookmarksBox = await Hive.openBox<String>('feed_bookmarks_v1');
+  final recentSearchesBox = await Hive.openBox<String>(
+    'feed_recent_searches_v1',
+  );
+  if (recentSearchesBox.isEmpty) {
+    await recentSearchesBox.addAll(const [
+      'الاتحاد الأوروبي',
+      'حزب الله',
+      'أستانة',
+      'البرلمان الكويتي',
+      'اللجنة الدستورية',
+      'محمد بن سلمان',
+    ]);
+  }
 
-  if (articlesBox.isEmpty) {
-    final articles = FeedSeed.articles(DateTime.now());
-    await articlesBox.putAll({
-      for (final article in articles) article.id: article,
-    });
+  final seedArticles = FeedSeed.articles(DateTime.now());
+  for (final seedArticle in seedArticles) {
+    final existingArticle = articlesBox.get(seedArticle.id);
+    if (existingArticle == null) {
+      await articlesBox.put(seedArticle.id, seedArticle);
+    } else if (existingArticle.category != seedArticle.category ||
+        existingArticle.tags.join('|') != seedArticle.tags.join('|')) {
+      await articlesBox.put(
+        seedArticle.id,
+        existingArticle.copyWith(
+          category: seedArticle.category,
+          tags: seedArticle.tags,
+        ),
+      );
+    }
   }
 
   final dataSource = FeedLocalDataSourceImpl(
@@ -30,39 +54,44 @@ Future<void> main() async {
     bookmarksBox: bookmarksBox,
   );
   final repository = HiveFeedRepository(localDataSource: dataSource);
+  final searchHistoryRepository = HiveSearchHistoryRepository(
+    recentSearchesBox,
+  );
+  final preferences = await SharedPreferences.getInstance();
 
-  runApp(AlArabApp(repository: repository));
+  runApp(
+    AlArabApp(
+      repository: repository,
+      searchHistoryRepository: searchHistoryRepository,
+      initialDarkMode: preferences.getBool('dark_mode') == true,
+    ),
+  );
 }
 
 class AlArabApp extends StatefulWidget {
   final HiveFeedRepository repository;
+  final HiveSearchHistoryRepository searchHistoryRepository;
+  final bool initialDarkMode;
 
-  const AlArabApp({super.key, required this.repository});
+  const AlArabApp({
+    super.key,
+    required this.repository,
+    required this.searchHistoryRepository,
+    required this.initialDarkMode,
+  });
 
   @override
   State<AlArabApp> createState() => _AlArabAppState();
 }
 
 class _AlArabAppState extends State<AlArabApp> {
-  ThemeMode _themeMode = ThemeMode.light;
-  late final _router = createAppRouter(
-    onDarkModeChanged: _setDarkMode,
-  );
+  late ThemeMode _themeMode;
+  late final _router = createAppRouter(onDarkModeChanged: _setDarkMode);
 
   @override
   void initState() {
     super.initState();
-    _loadTheme();
-  }
-
-  Future<void> _loadTheme() async {
-    final preferences = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _themeMode = preferences.getBool('dark_mode') == true
-          ? ThemeMode.dark
-          : ThemeMode.light;
-    });
+    _themeMode = widget.initialDarkMode ? ThemeMode.dark : ThemeMode.light;
   }
 
   Future<void> _setDarkMode(bool enabled) async {
@@ -79,15 +108,42 @@ class _AlArabAppState extends State<AlArabApp> {
       theme: AppTheme.lightTheme(),
       darkTheme: AppTheme.darkTheme(),
       themeMode: _themeMode,
+      themeAnimationDuration: const Duration(milliseconds: 250),
       locale: const Locale('ar'),
       routerConfig: _router,
-      builder: (context, child) => BlocProvider(
-        create: (_) => FeedBloc(feedRepository: widget.repository),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ),
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (isDark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: theme.scaffoldBackgroundColor,
+                systemNavigationBarIconBrightness: isDark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => FeedBloc(feedRepository: widget.repository),
+              ),
+              BlocProvider(
+                create: (_) => SearchBloc(
+                  feedRepository: widget.repository,
+                  historyRepository: widget.searchHistoryRepository,
+                ),
+              ),
+            ],
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        );
+      },
     );
   }
 }

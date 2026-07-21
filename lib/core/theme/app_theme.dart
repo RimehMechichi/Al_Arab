@@ -20,6 +20,9 @@ class AppTheme {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: AppColors.textPrimary,
+        onSurfaceVariant: AppColors.textSecondary,
+        outline: AppColors.textTertiary,
+        outlineVariant: Color(0xFFE5E5EA),
         onError: Colors.white,
       ),
       
@@ -236,6 +239,9 @@ class AppTheme {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: AppColors.darkTextPrimary,
+        onSurfaceVariant: AppColors.darkTextSecondary,
+        outline: AppColors.darkTextTertiary,
+        outlineVariant: Color(0xFF38383A),
         onError: Colors.white,
       ),
       
@@ -304,6 +310,44 @@ class AppTheme {
         ),
         elevation: 8,
         type: BottomNavigationBarType.fixed,
+      ),
+
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: AppColors.darkSurfaceSecondary,
+          selectedForegroundColor: Colors.white,
+          selectedBackgroundColor: AppColors.primary,
+          foregroundColor: AppColors.darkTextSecondary,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.darkSurfaceSecondary,
+        selectedColor: AppColors.primary,
+        labelStyle: const TextStyle(color: AppColors.darkTextPrimary),
+        secondaryLabelStyle: const TextStyle(color: Colors.white),
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.white
+              : AppColors.darkTextTertiary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : AppColors.darkSurfaceSecondary,
+        ),
+      ),
+
+      iconTheme: const IconThemeData(color: AppColors.darkTextSecondary),
+      listTileTheme: const ListTileThemeData(
+        textColor: AppColors.darkTextPrimary,
+        iconColor: AppColors.darkTextSecondary,
       ),
       
       dialogTheme: const DialogThemeData(

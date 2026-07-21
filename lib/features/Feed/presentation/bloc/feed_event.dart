@@ -32,6 +32,24 @@ class FetchFeedByCategoryEvent extends FeedEvent {
   List<Object?> get props => [category, page, pageSize];
 }
 
+class FetchPersonalizedFeedEvent extends FeedEvent {
+  final List<String> categories;
+
+  const FetchPersonalizedFeedEvent(this.categories);
+
+  @override
+  List<Object?> get props => [categories];
+}
+
+class FetchOpinionArticlesEvent extends FeedEvent {
+  const FetchOpinionArticlesEvent({this.topic});
+
+  final String? topic;
+
+  @override
+  List<Object?> get props => [topic];
+}
+
 class RefreshFeedEvent extends FeedEvent {
   const RefreshFeedEvent();
 }

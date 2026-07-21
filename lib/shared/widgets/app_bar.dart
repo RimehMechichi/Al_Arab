@@ -30,10 +30,10 @@ class AppBarWidget extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: theme.colorScheme.onSurface,
         ),
       ),
       actions: [
@@ -53,7 +53,7 @@ class AppBarWidget extends StatelessWidget implements PreferredSizeWidget {
               : null),
       centerTitle: centerTitle,
       backgroundColor: theme.colorScheme.surface,
-      foregroundColor: AppColors.textPrimary,
+      foregroundColor: theme.colorScheme.onSurface,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
     );

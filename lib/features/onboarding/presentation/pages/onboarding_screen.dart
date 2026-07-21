@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/core.dart';
 import '../../../../shared/widgets/slide_illustrations.dart';
@@ -99,9 +100,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await prefs.setBool('seenOnboarding', true);
     if (!mounted) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const _PlaceholderHome()),
-    );
+    context.goNamed(AppRoutes.login);
   }
 
   @override
@@ -113,11 +112,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final pageCount = _slides.length + 1; // + CTA page
+    final theme = Theme.of(context);
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: AppColors.cream,
+        backgroundColor: theme.scaffoldBackgroundColor,
         body: SafeArea(
           child: Stack(
             children: [
@@ -148,7 +148,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ignoring: _isLastPage,
                         child: TextButton(
                           onPressed: _skipToEnd,
-                          child: Text('تخطي', style: AppText.ghostButton()),
+                          child: Text(
+                            'تخطي',
+                            style: AppText.ghostButton().copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -158,7 +163,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(6),
                           child: Image.asset(
-                            'assets/images/logo.png',
+                            'assets/images/logo.jpg',
                             width: 22,
                             height: 22,
                             fit: BoxFit.cover,
@@ -196,7 +201,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           decoration: BoxDecoration(
                             color: active
                                 ? AppColors.red
-                                : AppColors.dotInactive,
+                                : theme.colorScheme.outlineVariant,
                             borderRadius: BorderRadius.circular(5),
                           ),
                         );
@@ -256,6 +261,7 @@ class _ContentSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 34),
       child: Column(
@@ -265,10 +271,16 @@ class _ContentSlide extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 38),
             child: data.illustration,
           ),
-          Text(data.eyebrow, style: AppText.eyebrow()),
+          Text(
+            data.eyebrow,
+            style: AppText.eyebrow().copyWith(color: colors.onSurfaceVariant),
+          ),
           const SizedBox(height: 12),
           Text.rich(
-            TextSpan(style: AppText.slideTitle(), children: data.titleSpans),
+            TextSpan(
+              style: AppText.slideTitle(color: colors.onSurface),
+              children: data.titleSpans,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 14),
@@ -277,7 +289,7 @@ class _ContentSlide extends StatelessWidget {
             child: Text(
               data.description,
               textAlign: TextAlign.center,
-              style: AppText.slideDesc(),
+              style: AppText.slideDesc().copyWith(color: colors.onSurfaceVariant),
             ),
           ),
         ],
@@ -291,12 +303,14 @@ class _CtaSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.cream, AppColors.paper],
+          colors: [theme.scaffoldBackgroundColor, colors.surface],
         ),
       ),
       child: Center(
@@ -322,16 +336,19 @@ class _CtaSlide extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
-                    'assets/images/logo.png',
+                    'assets/images/logo.jpg',
                     fit: BoxFit.cover,
                   ),
                 ),
               ),
-              Text('جاهز؟', style: AppText.eyebrow()),
+              Text(
+                'جاهز؟',
+                style: AppText.eyebrow().copyWith(color: colors.onSurfaceVariant),
+              ),
               const SizedBox(height: 12),
               Text.rich(
                 TextSpan(
-                  style: AppText.slideTitle(),
+                  style: AppText.slideTitle(color: colors.onSurface),
                   children: [
                     const TextSpan(text: 'ابدأ رحلتك\nمع '),
                     TextSpan(
@@ -349,29 +366,11 @@ class _CtaSlide extends StatelessWidget {
                 child: Text(
                   'حساب واحد، وعالم من الأخبار الموثوقة بين يديك.',
                   textAlign: TextAlign.center,
-                  style: AppText.slideDesc(),
+                  style: AppText.slideDesc().copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Placeholder destination — swap this for your app's real home/auth screen.
-class _PlaceholderHome extends StatelessWidget {
-  const _PlaceholderHome();
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppColors.cream,
-        body: Center(
-          child: Text('مرحبًا بك في العرب 👋', style: AppText.slideTitle()),
         ),
       ),
     );

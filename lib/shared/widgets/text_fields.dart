@@ -62,16 +62,17 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.label != null) ...[
           Text(
             widget.label!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 6),
@@ -89,22 +90,22 @@ class _AppTextFieldState extends State<AppTextField> {
           enabled: widget.enabled,
           focusNode: widget.focusNode,
           autovalidateMode: widget.autovalidateMode,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
-            color: AppColors.textPrimary,
+            color: colors.onSurface,
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
             errorText: widget.errorText,
             prefixIcon: widget.prefixIcon != null
-                ? Icon(widget.prefixIcon, size: 20, color: AppColors.textTertiary)
+                ? Icon(widget.prefixIcon, size: 20, color: colors.onSurfaceVariant)
                 : null,
             suffixIcon: _buildSuffixIcon(),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             filled: true,
             fillColor: widget.enabled
-                ? AppColors.surfaceSecondary
-                : AppColors.surface,
+                ? colors.surfaceContainerHighest
+                : colors.surface,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
@@ -125,8 +126,8 @@ class _AppTextFieldState extends State<AppTextField> {
               borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(color: AppColors.error, width: 2),
             ),
-            labelStyle: const TextStyle(color: AppColors.textSecondary),
-            hintStyle: const TextStyle(color: AppColors.textTertiary),
+            labelStyle: TextStyle(color: colors.onSurfaceVariant),
+            hintStyle: TextStyle(color: colors.onSurfaceVariant),
             errorStyle: const TextStyle(color: AppColors.error),
           ),
         ),
@@ -135,20 +136,21 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 
   Widget? _buildSuffixIcon() {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
     if (widget.showPasswordToggle) {
       return IconButton(
         onPressed: () => setState(() => _obscureText = !_obscureText),
         icon: Icon(
           _obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           size: 20,
-          color: AppColors.textTertiary,
+          color: color,
         ),
       );
     }
     if (widget.suffixIcon != null) {
       return IconButton(
         onPressed: widget.onSuffixTap,
-        icon: Icon(widget.suffixIcon, size: 20, color: AppColors.textTertiary),
+        icon: Icon(widget.suffixIcon, size: 20, color: color),
       );
     }
     return null;
@@ -198,22 +200,23 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceSecondary,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
       child: TextField(
         controller: _controller,
         autofocus: widget.autoFocus,
-        style: const TextStyle(fontSize: 17, color: AppColors.textPrimary),
+        style: TextStyle(fontSize: 17, color: colors.onSurface),
         decoration: InputDecoration(
           hintText: widget.hint ?? 'Search...',
-          hintStyle: const TextStyle(color: AppColors.textTertiary),
-          prefixIcon: const Icon(
+          hintStyle: TextStyle(color: colors.onSurfaceVariant),
+          prefixIcon: Icon(
             Icons.search,
             size: 20,
-            color: AppColors.textTertiary,
+            color: colors.onSurfaceVariant,
           ),
           suffixIcon: _controller.text.isNotEmpty
               ? IconButton(
@@ -222,10 +225,10 @@ class _SearchFieldState extends State<SearchField> {
                     widget.onChanged('');
                     widget.onClear?.call();
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.cancel,
                     size: 20,
-                    color: AppColors.textTertiary,
+                    color: colors.onSurfaceVariant,
                   ),
                 )
               : null,

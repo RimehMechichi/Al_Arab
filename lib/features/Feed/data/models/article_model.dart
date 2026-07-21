@@ -35,6 +35,9 @@ class ArticleModel extends HiveObject {
   @HiveField(9)
   final int viewCount;
 
+  @HiveField(10)
+  final List<String> tags;
+
   ArticleModel({
     required this.id,
     required this.title,
@@ -46,6 +49,7 @@ class ArticleModel extends HiveObject {
     required this.publishedAt,
     this.isBookmarked = false,
     this.viewCount = 0,
+    this.tags = const [],
   });
 
   /// Convert Model to Entity
@@ -60,6 +64,7 @@ class ArticleModel extends HiveObject {
     publishedAt: publishedAt,
     isBookmarked: isBookmarked,
     viewCount: viewCount,
+    tags: tags,
   );
 
   /// Create Model from Entity
@@ -74,6 +79,7 @@ class ArticleModel extends HiveObject {
     publishedAt: entity.publishedAt,
     isBookmarked: entity.isBookmarked,
     viewCount: entity.viewCount,
+    tags: entity.tags,
   );
 
   /// Create Model from JSON
@@ -90,6 +96,9 @@ class ArticleModel extends HiveObject {
         : DateTime.now(),
     isBookmarked: json['isBookmarked'] as bool? ?? false,
     viewCount: json['viewCount'] as int? ?? 0,
+    tags: (json['tags'] as List<dynamic>? ?? const [])
+        .map((tag) => tag.toString())
+        .toList(),
   );
 
   /// Convert Model to JSON
@@ -104,6 +113,7 @@ class ArticleModel extends HiveObject {
     'publishedAt': publishedAt.toIso8601String(),
     'isBookmarked': isBookmarked,
     'viewCount': viewCount,
+    'tags': tags,
   };
 
   /// CopyWith for updating model
@@ -118,6 +128,7 @@ class ArticleModel extends HiveObject {
     DateTime? publishedAt,
     bool? isBookmarked,
     int? viewCount,
+    List<String>? tags,
   }) {
     return ArticleModel(
       id: id ?? this.id,
@@ -130,6 +141,7 @@ class ArticleModel extends HiveObject {
       publishedAt: publishedAt ?? this.publishedAt,
       isBookmarked: isBookmarked ?? this.isBookmarked,
       viewCount: viewCount ?? this.viewCount,
+      tags: tags ?? this.tags,
     );
   }
 }

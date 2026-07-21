@@ -12,10 +12,70 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
   FeedBloc({required this.feedRepository}) : super(const FeedInitial()) {
     on<FetchFeedEvent>(_onFetchFeed);
     on<FetchFeedByCategoryEvent>(_onFetchFeedByCategory);
+    on<FetchPersonalizedFeedEvent>(_onFetchPersonalizedFeed);
+    on<FetchOpinionArticlesEvent>(_onFetchOpinionArticles);
     on<RefreshFeedEvent>(_onRefreshFeed);
     on<ToggleBookmarkEvent>(_onToggleBookmark);
     on<LoadMoreArticlesEvent>(_onLoadMore);
     on<SearchArticlesEvent>(_onSearchArticles);
+  }
+
+  Future<void> _onFetchOpinionArticles(
+    FetchOpinionArticlesEvent event,
+    Emitter<FeedState> emit,
+  ) async {
+    emit(const FeedLoading());
+    try {
+      final articles = await feedRepository.getArticlesByCategory(
+        category: 'رأي',
+        pageSize: 1000,
+      );
+      final topic = event.topic;
+      final filtered = topic == null || topic == 'الكل'
+          ? articles
+          : articles.where((article) => article.tags.contains(topic)).toList();
+
+      if (filtered.isEmpty) {
+        emit(const FeedEmpty());
+        return;
+      }
+
+      _currentPage = 1;
+      _allArticles = filtered;
+      emit(FeedLoaded(articles: filtered));
+    } catch (error) {
+      emit(FeedError('تعذر تحميل مقالات الرأي: $error'));
+    }
+  }
+
+  Future<void> _onFetchPersonalizedFeed(
+    FetchPersonalizedFeedEvent event,
+    Emitter<FeedState> emit,
+  ) async {
+    emit(const FeedLoading());
+    try {
+      _currentPage = 1;
+      final articles = await feedRepository.getArticles(
+        page: 1,
+        pageSize: 1000,
+      );
+      final categories = event.categories.toSet();
+      final personalized = categories.isEmpty
+          ? articles
+          : articles
+                .where((article) => categories.contains(article.category))
+                .toList();
+
+      if (personalized.isEmpty) {
+        emit(const FeedEmpty());
+        return;
+      }
+
+      _allArticles = personalized;
+      emit(FeedLoaded(articles: personalized, currentPage: _currentPage));
+    } catch (e) {
+      emit(FeedError('Failed to load personalized feed: ${e.toString()}'));
+    }
   }
 
   Future<void> _onFetchFeed(
@@ -149,17 +209,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     Emitter<FeedState> emit,
   ) async {
     try {
-      final filtered = _allArticles
-          .where(
-            (article) =>
-                article.title.toLowerCase().contains(
-                  event.query.toLowerCase(),
-                ) ||
-                article.subtitle.toLowerCase().contains(
-                  event.query.toLowerCase(),
-                ),
-          )
-          .toList();
+      final filtered = await feedRepository.searchArticles(event.query);
 
       if (filtered.isEmpty) {
         emit(const FeedEmpty());

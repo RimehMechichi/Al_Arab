@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/core.dart';
-import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -71,23 +72,21 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     // Auto-advance to onboarding after the intro has had time to land.
-    _navTimer = Timer(const Duration(milliseconds: 2600), _goToOnboarding);
+    _navTimer = Timer(const Duration(milliseconds: 2600), _leaveSplash);
   }
 
-  void _goToOnboarding() {
+  Future<void> _leaveSplash() async {
     if (_leaving) return;
     _navTimer?.cancel();
     setState(() => _leaving = true);
 
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 650),
-        pageBuilder: (_, animation, _) => FadeTransition(
-          opacity: animation,
-          child: const OnboardingScreen(),
-        ),
-      ),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final destination = preferences.getBool('seenOnboarding') == true
+        ? AppRoutes.login
+        : AppRoutes.onboarding;
+    context.goNamed(destination);
   }
 
   @override
@@ -102,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _goToOnboarding,
+      onTap: _leaveSplash,
       child: AnimatedOpacity(
         opacity: _leaving ? 0 : 1,
         duration: const Duration(milliseconds: 400),
@@ -219,7 +218,7 @@ class _LogoReveal extends StatelessWidget {
               child: FadeTransition(
                 opacity: logoFade,
                 child: Image.asset(
-                  'assets/images/logo.png',
+                  'assets/images/logo.jpg',
                   fit: BoxFit.cover,
                 ),
               ),

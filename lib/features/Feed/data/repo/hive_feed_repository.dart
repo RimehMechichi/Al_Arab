@@ -38,6 +38,25 @@ class HiveFeedRepository implements FeedRepository {
   Future<List<ArticleEntity>> getCachedArticles() => getArticles();
 
   @override
+  Future<List<ArticleEntity>> searchArticles(String query) async {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return const [];
+    final articles = await localDataSource.getCachedArticles();
+    final matches = articles.where((article) {
+      final searchable = [
+        article.title,
+        article.subtitle,
+        article.description,
+        article.author,
+        article.category,
+        ...article.tags,
+      ].join(' ').toLowerCase();
+      return searchable.contains(normalized);
+    }).toList();
+    return _toEntities(_page(matches, 1, matches.length));
+  }
+
+  @override
   Future<void> cacheArticles(List<ArticleEntity> articles) => localDataSource
       .cacheArticles(articles.map(ArticleModel.fromEntity).toList());
 

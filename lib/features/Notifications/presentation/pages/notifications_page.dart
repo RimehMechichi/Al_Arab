@@ -44,7 +44,13 @@ class NotificationsPage extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(item.$2),
                 const SizedBox(height: 6),
-                Text(item.$3, style: const TextStyle(fontSize: 11, color: AppColors.textHint)),
+                Text(
+                  item.$3,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ]),
             ),
             trailing: index < 2 ? const CircleAvatar(radius: 4, backgroundColor: AppColors.accent) : null,
