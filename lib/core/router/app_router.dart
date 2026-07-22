@@ -14,6 +14,7 @@ import '../../features/Profile/presentation/pages/profile_page.dart';
 import '../../features/onboarding/presentation/pages/interests_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_screen.dart';
 import '../../features/onboarding/presentation/pages/splash_screen.dart';
+import '../../features/newspaper/presentation/pages/issues_page.dart';
 import '../../features/video/presentation/pages/videos_page.dart';
 import '../preferences/interest_preferences.dart';
 import 'app_router_shell.dart';
@@ -66,7 +67,9 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
                 GoRoute(
                   path: AppRoutes.homePath,
                   name: AppRoutes.home,
-                  builder: (_, _) => const HiveFeedPage(),
+                  builder: (_, state) => HiveFeedPage(
+                    initialSection: state.uri.queryParameters['section'],
+                  ),
                 ),
               ],
             ),
@@ -118,6 +121,11 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
               ],
             ),
           ],
+        ),
+        GoRoute(
+          path: AppRoutes.issuesPath,
+          name: AppRoutes.issues,
+          builder: (_, _) => const IssuesPage(),
         ),
         GoRoute(
           path: AppRoutes.searchPath,

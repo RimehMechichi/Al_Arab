@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/core.dart';
+import '../../../../shared/widgets/app_drawer.dart';
 import '../../domain/entities/article_entity.dart';
 import '../bloc/feed_bloc.dart';
 import '../bloc/feed_event.dart';
@@ -44,6 +45,7 @@ class _OpinionArticlesPageState extends State<OpinionArticlesPage> {
             children: [
               _OpinionHeader(
                 onSearch: () => context.pushNamed(AppRoutes.search),
+                onMenu: () => AppDrawerScope.open(context),
               ),
               _TopicBar(
                 topics: _topics,
@@ -126,9 +128,10 @@ class _OpinionArticlesPageState extends State<OpinionArticlesPage> {
 }
 
 class _OpinionHeader extends StatelessWidget {
-  const _OpinionHeader({required this.onSearch});
+  const _OpinionHeader({required this.onSearch, required this.onMenu});
 
   final VoidCallback onSearch;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +145,7 @@ class _OpinionHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _HeaderButton(icon: Icons.menu_rounded, onTap: () {}),
+          _HeaderButton(icon: Icons.menu_rounded, onTap: onMenu),
           Expanded(
             child: Text(
               'مقالات الرأي',

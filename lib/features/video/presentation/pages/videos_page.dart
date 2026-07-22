@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/core.dart';
+import '../../../../shared/widgets/app_drawer.dart';
 
 class VideosPage extends StatelessWidget {
   const VideosPage({super.key});
@@ -22,7 +23,11 @@ class VideosPage extends StatelessWidget {
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              const SliverToBoxAdapter(child: _VideoHeader()),
+              SliverToBoxAdapter(
+                child: _VideoHeader(
+                  onMenu: () => AppDrawerScope.open(context),
+                ),
+              ),
               const SliverToBoxAdapter(child: _LiveVideo()),
               const SliverToBoxAdapter(child: _FeaturedDetails()),
               SliverToBoxAdapter(
@@ -56,7 +61,9 @@ class VideosPage extends StatelessWidget {
 }
 
 class _VideoHeader extends StatelessWidget {
-  const _VideoHeader();
+  const _VideoHeader({required this.onMenu});
+
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +75,10 @@ class _VideoHeader extends StatelessWidget {
           const Text('فيديو', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           PositionedDirectional(
             start: 20,
-            child: _RoundIconButton(icon: Icons.menu_rounded, onPressed: () {}),
+            child: _RoundIconButton(
+              icon: Icons.menu_rounded,
+              onPressed: onMenu,
+            ),
           ),
           PositionedDirectional(
             end: 20,

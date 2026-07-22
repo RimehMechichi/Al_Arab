@@ -3,16 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../../core/core.dart';
-import '../../../../../core/preferences/interest_preferences.dart';
+import '../../../../core/core.dart';
+import '../../../../core/preferences/interest_preferences.dart';
 import '../../../Auth/auth.dart';
+import '../../../../shared/widgets/app_drawer.dart';
 import '../../domain/entities/article_entity.dart';
 import '../bloc/feed_bloc.dart';
 import '../bloc/feed_event.dart';
 import '../bloc/feed_state.dart';
 
 class HiveFeedPage extends StatefulWidget {
-  const HiveFeedPage({super.key});
+  const HiveFeedPage({super.key, this.initialSection});
+
+  final String? initialSection;
 
   @override
   State<HiveFeedPage> createState() => _HiveFeedPageState();
@@ -23,6 +26,7 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
   List<String> _tabs = const [_home];
   List<String> _interests = const [];
   String _selectedTab = _home;
+  String? _menuSection;
 
   // Replace with your real breaking-news feed / bloc state.
   static const _breakingNews =
@@ -31,8 +35,20 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
   @override
   void initState() {
     super.initState();
+    _menuSection = _normalizedSection(widget.initialSection);
+    _selectedTab = _menuSection ?? _home;
     InterestPreferences.changes.addListener(_onInterestsChanged);
     _loadPersonalizedFeed();
+  }
+
+  @override
+  void didUpdateWidget(covariant HiveFeedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final section = _normalizedSection(widget.initialSection);
+    if (section == _menuSection) return;
+    _menuSection = section;
+    _selectedTab = section ?? _home;
+    _applyInterests(_interests);
   }
 
   @override
@@ -57,20 +73,38 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
     if (!mounted) return;
     setState(() {
       _interests = interests;
-      _tabs = [...interests, _home];
+      _tabs = {
+        ...interests,
+        if (_menuSection != null) _menuSection!,
+        _home,
+      }.toList(growable: false);
       if (!_tabs.contains(_selectedTab)) _selectedTab = _home;
     });
-    context.read<FeedBloc>().add(FetchPersonalizedFeedEvent(interests));
+    context.read<FeedBloc>().add(
+      _selectedTab == _home
+          ? FetchPersonalizedFeedEvent(interests)
+          : FetchFeedByCategoryEvent(category: _selectedTab),
+    );
   }
 
   void _selectTab(String tab) {
     if (_selectedTab == tab) return;
-    setState(() => _selectedTab = tab);
+    setState(() {
+      _selectedTab = tab;
+      _menuSection = tab == _home ? null : tab;
+    });
     context.read<FeedBloc>().add(
       tab == _home
           ? FetchPersonalizedFeedEvent(_interests)
           : FetchFeedByCategoryEvent(category: tab),
     );
+  }
+
+  static String? _normalizedSection(String? section) {
+    final normalized = section?.trim();
+    return normalized == null || normalized.isEmpty || normalized == _home
+        ? null
+        : normalized;
   }
 
   Future<void> _refresh() async {
@@ -102,7 +136,10 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
           body: SafeArea(
             child: Column(
               children: [
-                _TopBar(onSearch: () => context.pushNamed(AppRoutes.search)),
+                _TopBar(
+                  onSearch: () => context.pushNamed(AppRoutes.search),
+                  onMenu: () => AppDrawerScope.open(context),
+                ),
                 _BreakingNewsBanner(text: _breakingNews),
                 _CategoryTabs(
                   tabs: _tabs,
@@ -145,9 +182,10 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
 // Top bar: search — logo — menu
 // ---------------------------------------------------------------------------
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onSearch});
+  const _TopBar({required this.onSearch, required this.onMenu});
 
   final VoidCallback onSearch;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +208,7 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          _RoundIconButton(icon: Icons.menu, onTap: () {}),
+          _RoundIconButton(icon: Icons.menu, onTap: onMenu),
         ],
       ),
     );
