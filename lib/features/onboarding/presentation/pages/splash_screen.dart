@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/core.dart';
+import '../../../../core/preferences/interest_preferences.dart';
+import '../../../Auth/auth.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -83,6 +86,15 @@ class _SplashScreenState extends State<SplashScreen>
     await Future<void>.delayed(const Duration(milliseconds: 400));
     final preferences = await SharedPreferences.getInstance();
     if (!mounted) return;
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthAuthenticated) {
+      final completed = await InterestPreferences.hasCompletedOnboarding(
+        userId: authState.user.id,
+      );
+      if (!mounted) return;
+      context.goNamed(completed ? AppRoutes.home : AppRoutes.interests);
+      return;
+    }
     final destination = preferences.getBool('seenOnboarding') == true
         ? AppRoutes.login
         : AppRoutes.onboarding;
@@ -119,10 +131,13 @@ class _SplashScreenState extends State<SplashScreen>
               alignment: Alignment.center,
               children: [
                 // Breaking-news pulse rings
-                ...List.generate(3, (i) => _PulseRing(
-                      controller: _pulseController,
-                      delayFraction: i / 3,
-                    )),
+                ...List.generate(
+                  3,
+                  (i) => _PulseRing(
+                    controller: _pulseController,
+                    delayFraction: i / 3,
+                  ),
+                ),
 
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -155,7 +170,10 @@ class _SplashScreenState extends State<SplashScreen>
                   bottom: 64,
                   child: FadeTransition(
                     opacity: _taglineFade,
-                    child: Text('صوتٌ عربي، بلا حدود', style: AppText.tagline()),
+                    child: Text(
+                      'صوتٌ عربي، بلا حدود',
+                      style: AppText.tagline(),
+                    ),
                   ),
                 ),
 
@@ -217,10 +235,7 @@ class _LogoReveal extends StatelessWidget {
               borderRadius: BorderRadius.circular(26),
               child: FadeTransition(
                 opacity: logoFade,
-                child: Image.asset(
-                  'assets/images/logo.jpg',
-                  fit: BoxFit.cover,
-                ),
+                child: Image.asset('assets/images/logo.jpg', fit: BoxFit.cover),
               ),
             ),
           ),

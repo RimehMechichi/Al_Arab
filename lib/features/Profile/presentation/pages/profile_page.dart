@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/core.dart';
 import '../../../../core/preferences/interest_preferences.dart';
+import '../../../Auth/auth.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({
@@ -19,23 +21,37 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   static const _suggestedInterests = <String>[
-    'سياسة', 'اقتصاد', 'رأي', 'ثقافة وفنون', 'رياضة',
-    'منوعات', 'فيديو', 'العالم', 'العدد الورقي',
+    'سياسة',
+    'اقتصاد',
+    'رأي',
+    'ثقافة وفنون',
+    'رياضة',
+    'منوعات',
+    'فيديو',
+    'العالم',
+    'العدد الورقي',
   ];
 
   bool _breakingNews = true;
   bool _dailyEdition = true;
   bool _loadingInterests = true;
   List<String> _interests = const [];
+  String? _interestUserId;
+  bool _interestScopeInitialized = false;
 
   @override
-  void initState() {
-    super.initState();
-    _loadInterests();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final authState = context.read<AuthBloc>().state;
+    final userId = authState is AuthAuthenticated ? authState.user.id : null;
+    if (_interestScopeInitialized && _interestUserId == userId) return;
+    _interestScopeInitialized = true;
+    _interestUserId = userId;
+    _loadInterests(userId);
   }
 
-  Future<void> _loadInterests() async {
-    final interests = await InterestPreferences.load();
+  Future<void> _loadInterests(String? userId) async {
+    final interests = await InterestPreferences.load(userId: userId);
     if (!mounted) return;
     setState(() {
       _interests = interests;
@@ -55,13 +71,17 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     if (updated == null) return;
     final uniqueInterests = updated.toSet().toList();
-    await InterestPreferences.save(uniqueInterests);
+    await InterestPreferences.save(uniqueInterests, userId: _interestUserId);
     if (mounted) setState(() => _interests = uniqueInterests);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final authUser = context.select<AuthBloc, AuthUser?>((bloc) {
+      final state = bloc.state;
+      return state is AuthAuthenticated ? state.user : null;
+    });
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -69,12 +89,15 @@ class _ProfilePageState extends State<ProfilePage> {
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xl,
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.xl,
             ),
             children: [
               const _PageTitle(),
               const SizedBox(height: AppSpacing.md),
-              const _ProfileCard(),
+              _ProfileCard(user: authUser),
               const SizedBox(height: AppSpacing.lg),
               _SectionTitle(
                 title: 'اهتماماتي',
@@ -90,39 +113,50 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppSpacing.lg),
               const _SectionTitle(title: 'التفضيلات'),
               const SizedBox(height: AppSpacing.sm),
-              _SettingsCard(children: [
-                _SettingSwitch(
-                  icon: Icons.notifications_active_outlined,
-                  title: 'تنبيهات الأخبار العاجلة',
-                  value: _breakingNews,
-                  onChanged: (value) => setState(() => _breakingNews = value),
-                ),
-                _SettingSwitch(
-                  icon: Icons.newspaper_outlined,
-                  title: 'إشعار النسخة اليومية',
-                  value: _dailyEdition,
-                  onChanged: (value) => setState(() => _dailyEdition = value),
-                ),
-                _SettingSwitch(
-                  icon: Icons.dark_mode_outlined,
-                  title: 'الوضع الداكن',
-                  value: theme.brightness == Brightness.dark,
-                  onChanged: widget.onDarkModeChanged,
-                  showDivider: false,
-                ),
-              ]),
+              _SettingsCard(
+                children: [
+                  _SettingSwitch(
+                    icon: Icons.notifications_active_outlined,
+                    title: 'تنبيهات الأخبار العاجلة',
+                    value: _breakingNews,
+                    onChanged: (value) => setState(() => _breakingNews = value),
+                  ),
+                  _SettingSwitch(
+                    icon: Icons.newspaper_outlined,
+                    title: 'إشعار النسخة اليومية',
+                    value: _dailyEdition,
+                    onChanged: (value) => setState(() => _dailyEdition = value),
+                  ),
+                  _SettingSwitch(
+                    icon: Icons.dark_mode_outlined,
+                    title: 'الوضع الداكن',
+                    value: theme.brightness == Brightness.dark,
+                    onChanged: widget.onDarkModeChanged,
+                    showDivider: false,
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.lg),
               const _SectionTitle(title: 'المزيد'),
               const SizedBox(height: AppSpacing.sm),
-              const _SettingsCard(children: [
-                _SettingLink(icon: Icons.language_rounded, title: 'اللغة', value: 'العربية'),
-                _SettingLink(icon: Icons.info_outline_rounded, title: 'عن صحيفة العرب'),
-                _SettingLink(
-                  icon: Icons.privacy_tip_outlined,
-                  title: 'سياسة الخصوصية',
-                  showDivider: false,
-                ),
-              ]),
+              const _SettingsCard(
+                children: [
+                  _SettingLink(
+                    icon: Icons.language_rounded,
+                    title: 'اللغة',
+                    value: 'العربية',
+                  ),
+                  _SettingLink(
+                    icon: Icons.info_outline_rounded,
+                    title: 'عن صحيفة العرب',
+                  ),
+                  _SettingLink(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'سياسة الخصوصية',
+                    showDivider: false,
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.lg),
               OutlinedButton.icon(
                 onPressed: widget.onLogout,
@@ -132,7 +166,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   foregroundColor: AppColors.error,
                   side: const BorderSide(color: AppColors.error),
                   minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -154,58 +190,109 @@ class _PageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(children: [
-      Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(color: theme.colorScheme.surface, shape: BoxShape.circle),
-        child: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
-      ),
-      const SizedBox(width: 12),
-      Text(
-        'حسابي',
-        style: theme.textTheme.titleLarge?.copyWith(
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.person_outline_rounded,
+            color: AppColors.primary,
+          ),
         ),
-      ),
-    ]);
+        const SizedBox(width: 12),
+        Text(
+          'حسابي',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
   }
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard();
+  const _ProfileCard({required this.user});
+
+  final AuthUser? user;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final displayName = user?.displayName?.trim();
+    final email = user?.email?.trim();
+    final photoUrl = user?.photoUrl?.trim();
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: const BoxDecoration(
-            gradient: AppColors.primaryGradient,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.person_rounded, size: 34, color: Colors.white),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              'مستخدم العرب',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      child: Row(
+        children: [
+          _ProfileAvatar(photoUrl: photoUrl),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName == null || displayName.isEmpty
+                      ? 'مستخدم العرب'
+                      : displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  email == null || email.isEmpty ? 'زائر' : email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.ltr,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text('reader@alarab.co.uk', style: theme.textTheme.bodySmall),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileAvatar extends StatelessWidget {
+  const _ProfileAvatar({this.photoUrl});
+
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    const fallback = Icon(Icons.person_rounded, size: 34, color: Colors.white);
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: const BoxDecoration(
+        gradient: AppColors.primaryGradient,
+        shape: BoxShape.circle,
+      ),
+      child: photoUrl == null || photoUrl!.isEmpty
+          ? fallback
+          : ClipOval(
+              child: Image.network(
+                photoUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+            ),
     );
   }
 }
@@ -217,23 +304,34 @@ class _SectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-    Expanded(
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
       ),
-    ),
-    if (actionLabel != null)
-      TextButton(
-        onPressed: onAction,
-        child: Text(actionLabel!, style: const TextStyle(color: AppColors.primary)),
-      ),
-  ]);
+      if (actionLabel != null)
+        TextButton(
+          onPressed: onAction,
+          child: Text(
+            actionLabel!,
+            style: const TextStyle(color: AppColors.primary),
+          ),
+        ),
+    ],
+  );
 }
 
 class _InterestsCard extends StatelessWidget {
-  const _InterestsCard({required this.loading, required this.interests, required this.onAdd});
+  const _InterestsCard({
+    required this.loading,
+    required this.interests,
+    required this.onAdd,
+  });
   final bool loading;
   final List<String> interests;
   final VoidCallback onAdd;
@@ -256,25 +354,46 @@ class _InterestsCard extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          : Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final interest in interests)
-                Chip(
-                  label: Text(interest),
-                  avatar: const Icon(Icons.check_rounded, size: 16, color: AppColors.primary),
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          : Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final interest in interests)
+                  Chip(
+                    label: Text(interest),
+                    avatar: const Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    side: BorderSide.none,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                ActionChip(
+                  onPressed: onAdd,
+                  avatar: const Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                  label: Text(
+                    interests.isEmpty ? 'أضف اهتماماتك' : 'إضافة اهتمام',
+                  ),
+                  labelStyle: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  backgroundColor: AppColors.primary,
                   side: BorderSide.none,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
-              ActionChip(
-                onPressed: onAdd,
-                avatar: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
-                label: Text(interests.isEmpty ? 'أضف اهتماماتك' : 'إضافة اهتمام'),
-                labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                backgroundColor: AppColors.primary,
-                side: BorderSide.none,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              ),
-            ]),
+              ],
+            ),
     );
   }
 }
@@ -283,11 +402,9 @@ class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.children});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-    ),
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    borderRadius: BorderRadius.circular(16),
     clipBehavior: Clip.antiAlias,
     child: Column(children: children),
   );
@@ -308,37 +425,46 @@ class _SettingSwitch extends StatelessWidget {
   final bool showDivider;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-    SwitchListTile(
-      secondary: _SettingIcon(icon: icon),
-      title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
-      value: value,
-      onChanged: onChanged,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-    ),
-    if (showDivider) const Divider(indent: 58),
-  ]);
+  Widget build(BuildContext context) => Column(
+    children: [
+      SwitchListTile(
+        secondary: _SettingIcon(icon: icon),
+        title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+        value: value,
+        onChanged: onChanged,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      if (showDivider) const Divider(indent: 58),
+    ],
+  );
 }
 
 class _SettingLink extends StatelessWidget {
-  const _SettingLink({required this.icon, required this.title, this.value, this.showDivider = true});
+  const _SettingLink({
+    required this.icon,
+    required this.title,
+    this.value,
+    this.showDivider = true,
+  });
   final IconData icon;
   final String title;
   final String? value;
   final bool showDivider;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-    ListTile(
-      leading: _SettingIcon(icon: icon),
-      title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
-      trailing: value == null
-          ? const Icon(Icons.chevron_left_rounded, size: 20)
-          : Text(value!, style: Theme.of(context).textTheme.bodySmall),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-    ),
-    if (showDivider) const Divider(indent: 58),
-  ]);
+  Widget build(BuildContext context) => Column(
+    children: [
+      ListTile(
+        leading: _SettingIcon(icon: icon),
+        title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+        trailing: value == null
+            ? const Icon(Icons.chevron_left_rounded, size: 20)
+            : Text(value!, style: Theme.of(context).textTheme.bodySmall),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      if (showDivider) const Divider(indent: 58),
+    ],
+  );
 }
 
 class _SettingIcon extends StatelessWidget {
@@ -357,7 +483,10 @@ class _SettingIcon extends StatelessWidget {
 }
 
 class _InterestEditor extends StatefulWidget {
-  const _InterestEditor({required this.initialInterests, required this.suggestedInterests});
+  const _InterestEditor({
+    required this.initialInterests,
+    required this.suggestedInterests,
+  });
   final List<String> initialInterests;
   final List<String> suggestedInterests;
 
@@ -396,7 +525,9 @@ class _InterestEditorState extends State<_InterestEditor> {
       textDirection: TextDirection.rtl,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg, 12, AppSpacing.lg,
+          AppSpacing.lg,
+          12,
+          AppSpacing.lg,
           MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
         ),
         child: SingleChildScrollView(
@@ -417,57 +548,72 @@ class _InterestEditorState extends State<_InterestEditor> {
               const SizedBox(height: AppSpacing.lg),
               Text(
                 'تعديل اهتماماتي',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 6),
-              Text('اختر المواضيع التي تريد أن تظهر في موجزك.', style: theme.textTheme.bodySmall),
+              Text(
+                'اختر المواضيع التي تريد أن تظهر في موجزك.',
+                style: theme.textTheme.bodySmall,
+              ),
               const SizedBox(height: AppSpacing.md),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final interest in choices)
-                  FilterChip(
-                    label: Text(interest),
-                    selected: _selected.contains(interest),
-                    onSelected: (_) => _toggle(interest),
-                    selectedColor: AppColors.primary,
-                    checkmarkColor: Colors.white,
-                    labelStyle: TextStyle(
-                      color: _selected.contains(interest)
-                          ? Colors.white
-                          : theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final interest in choices)
+                    FilterChip(
+                      label: Text(interest),
+                      selected: _selected.contains(interest),
+                      onSelected: (_) => _toggle(interest),
+                      selectedColor: AppColors.primary,
+                      checkmarkColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: _selected.contains(interest)
+                            ? Colors.white
+                            : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      side: BorderSide.none,
                     ),
-                    side: BorderSide.none,
-                  ),
-              ]),
+                ],
+              ),
               const SizedBox(height: AppSpacing.lg),
               Text('أضف موضوعاً آخر', style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.sm),
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _customController,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _addCustomInterest(),
-                    decoration: const InputDecoration(hintText: 'مثال: سفر أو صحة'),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _customController,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addCustomInterest(),
+                      decoration: const InputDecoration(
+                        hintText: 'مثال: سفر أو صحة',
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                IconButton.filled(
-                  onPressed: _addCustomInterest,
-                  icon: const Icon(Icons.add_rounded),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                  const SizedBox(width: AppSpacing.sm),
+                  IconButton.filled(
+                    onPressed: _addCustomInterest,
+                    icon: const Icon(Icons.add_rounded),
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 onPressed: () => Navigator.pop(context, _selected.toList()),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: Text(
                   'حفظ الاهتمامات (${_selected.length})',

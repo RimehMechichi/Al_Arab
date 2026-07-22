@@ -8,21 +8,29 @@ class InterestPreferences {
 
   const InterestPreferences._();
 
-  static Future<List<String>> load() async {
-    final preferences = await SharedPreferences.getInstance();
-    return preferences.getStringList(interestsKey) ?? const [];
+  static String _keyFor(String baseKey, String? userId) {
+    if (userId == null || userId.isEmpty) return baseKey;
+    return '${baseKey}_$userId';
   }
 
-  static Future<bool> hasCompletedOnboarding() async {
+  static Future<List<String>> load({String? userId}) async {
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(onboardingCompletedKey) == true;
+    return preferences.getStringList(_keyFor(interestsKey, userId)) ?? const [];
   }
 
-  static Future<void> save(Iterable<String> interests) async {
+  static Future<bool> hasCompletedOnboarding({String? userId}) async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_keyFor(onboardingCompletedKey, userId)) == true;
+  }
+
+  static Future<void> save(Iterable<String> interests, {String? userId}) async {
     final updatedInterests = interests.toSet().toList();
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setStringList(interestsKey, updatedInterests);
-    await preferences.setBool(onboardingCompletedKey, true);
+    await preferences.setStringList(
+      _keyFor(interestsKey, userId),
+      updatedInterests,
+    );
+    await preferences.setBool(_keyFor(onboardingCompletedKey, userId), true);
     changes.value = updatedInterests;
   }
 }

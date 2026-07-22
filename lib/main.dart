@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/core.dart';
+import 'features/Auth/auth.dart';
 import 'features/Feed/feed.dart';
 import 'core/router/app_router.dart';
 
@@ -58,9 +59,18 @@ Future<void> main() async {
     recentSearchesBox,
   );
   final preferences = await SharedPreferences.getInstance();
+  final authRepository = FirebaseAuthRepository(FirebaseAuthDataSource());
+  AuthUser? initialUser;
+  try {
+    initialUser = await RestoreAuthSession(authRepository)();
+  } catch (_) {
+    // A missing/invalid provider configuration must not prevent app startup.
+  }
 
   runApp(
     AlArabApp(
+      authRepository: authRepository,
+      initialUser: initialUser,
       repository: repository,
       searchHistoryRepository: searchHistoryRepository,
       initialDarkMode: preferences.getBool('dark_mode') == true,
@@ -69,12 +79,16 @@ Future<void> main() async {
 }
 
 class AlArabApp extends StatefulWidget {
+  final AuthRepository authRepository;
+  final AuthUser? initialUser;
   final HiveFeedRepository repository;
   final HiveSearchHistoryRepository searchHistoryRepository;
   final bool initialDarkMode;
 
   const AlArabApp({
     super.key,
+    required this.authRepository,
+    required this.initialUser,
     required this.repository,
     required this.searchHistoryRepository,
     required this.initialDarkMode,
@@ -115,18 +129,26 @@ class _AlArabAppState extends State<AlArabApp> {
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: (isDark
-                  ? SystemUiOverlayStyle.light
-                  : SystemUiOverlayStyle.dark)
-              .copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: theme.scaffoldBackgroundColor,
-                systemNavigationBarIconBrightness: isDark
-                    ? Brightness.light
-                    : Brightness.dark,
-              ),
+          value:
+              (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                  .copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemNavigationBarColor: theme.scaffoldBackgroundColor,
+                    systemNavigationBarIconBrightness: isDark
+                        ? Brightness.light
+                        : Brightness.dark,
+                  ),
           child: MultiBlocProvider(
             providers: [
+              BlocProvider(
+                create: (_) => AuthBloc(
+                  signInWithEmail: SignInWithEmail(widget.authRepository),
+                  signInWithGoogle: SignInWithGoogle(widget.authRepository),
+                  signInWithFacebook: SignInWithFacebook(widget.authRepository),
+                  signOutUser: SignOutUser(widget.authRepository),
+                  initialUser: widget.initialUser,
+                ),
+              ),
               BlocProvider(
                 create: (_) => FeedBloc(feedRepository: widget.repository),
               ),

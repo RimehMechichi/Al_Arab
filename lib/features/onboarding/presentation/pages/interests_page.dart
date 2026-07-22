@@ -5,9 +5,10 @@ import '../../../../core/core.dart';
 import '../../../../core/preferences/interest_preferences.dart';
 
 class InterestsPage extends StatefulWidget {
-  const InterestsPage({super.key, required this.onCompleted});
+  const InterestsPage({super.key, required this.onCompleted, this.userId});
 
   final VoidCallback onCompleted;
+  final String? userId;
 
   @override
   State<InterestsPage> createState() => _InterestsPageState();
@@ -40,6 +41,7 @@ class _InterestsPageState extends State<InterestsPage> {
     setState(() => _saving = true);
     await InterestPreferences.save(
       _interests.map((interest) => interest.label).where(_selected.contains),
+      userId: widget.userId,
     );
     if (!mounted) return;
     widget.onCompleted();

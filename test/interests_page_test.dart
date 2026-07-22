@@ -28,4 +28,18 @@ void main() {
     expect(await InterestPreferences.load(), ['اقتصاد', 'رياضة']);
     expect(await InterestPreferences.hasCompletedOnboarding(), isTrue);
   });
+
+  test('keeps interests isolated for each authenticated user', () async {
+    SharedPreferences.setMockInitialValues({});
+
+    await InterestPreferences.save(['اقتصاد'], userId: 'user-a');
+    await InterestPreferences.save(['رياضة'], userId: 'user-b');
+
+    expect(await InterestPreferences.load(userId: 'user-a'), ['اقتصاد']);
+    expect(await InterestPreferences.load(userId: 'user-b'), ['رياضة']);
+    expect(
+      await InterestPreferences.hasCompletedOnboarding(userId: 'user-a'),
+      isTrue,
+    );
+  });
 }

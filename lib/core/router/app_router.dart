@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/Auth/presentation/pages/login_page.dart';
+import '../../features/Auth/auth.dart';
 import '../../features/Feed/domain/entities/article_entity.dart';
 import '../../features/Feed/presentation/pages/article_detail_page.dart';
 import '../../features/Feed/presentation/pages/bookmarks_page.dart';
@@ -35,10 +35,8 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
             key: state.pageKey,
             transitionDuration: const Duration(milliseconds: 450),
             child: const OnboardingScreen(),
-            transitionsBuilder: (_, animation, _, child) => FadeTransition(
-              opacity: animation,
-              child: child,
-            ),
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
           ),
         ),
         GoRoute(
@@ -51,8 +49,13 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
         GoRoute(
           path: AppRoutes.interestsPath,
           name: AppRoutes.interests,
-          builder: (context, state) =>
-              InterestsPage(onCompleted: () => context.goNamed(AppRoutes.home)),
+          builder: (context, state) {
+            final authState = context.read<AuthBloc>().state;
+            return InterestsPage(
+              userId: authState is AuthAuthenticated ? authState.user.id : null,
+              onCompleted: () => context.goNamed(AppRoutes.home),
+            );
+          },
         ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) =>
@@ -105,7 +108,10 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
                   path: AppRoutes.profilePath,
                   name: AppRoutes.profile,
                   builder: (context, state) => ProfilePage(
-                    onLogout: () => context.goNamed(AppRoutes.login),
+                    onLogout: () {
+                      context.read<AuthBloc>().add(const SignOutRequested());
+                      context.goNamed(AppRoutes.login);
+                    },
                     onDarkModeChanged: onDarkModeChanged,
                   ),
                 ),
@@ -135,7 +141,18 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
     );
 
 Future<void> _handleAuthenticationSuccess(BuildContext context) async {
-  final completed = await InterestPreferences.hasCompletedOnboarding();
+  final authState = context.read<AuthBloc>().state;
+  if (authState is! AuthAuthenticated) {
+    final completed = await InterestPreferences.hasCompletedOnboarding();
+    if (!context.mounted) return;
+    context.goNamed(completed ? AppRoutes.home : AppRoutes.interests);
+    return;
+  }
+  final completed =
+      !authState.user.isNewUser &&
+      await InterestPreferences.hasCompletedOnboarding(
+        userId: authState.user.id,
+      );
   if (!context.mounted) return;
   context.goNamed(completed ? AppRoutes.home : AppRoutes.interests);
 }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/core.dart';
 import '../../../../../core/preferences/interest_preferences.dart';
+import '../../../Auth/auth.dart';
 import '../../domain/entities/article_entity.dart';
 import '../bloc/feed_bloc.dart';
 import '../bloc/feed_event.dart';
@@ -45,7 +46,9 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
   }
 
   Future<void> _loadPersonalizedFeed() async {
-    final interests = await InterestPreferences.load();
+    final authState = context.read<AuthBloc>().state;
+    final userId = authState is AuthAuthenticated ? authState.user.id : null;
+    final interests = await InterestPreferences.load(userId: userId);
     if (!mounted) return;
     _applyInterests(interests);
   }
@@ -87,10 +90,11 @@ class _HiveFeedPageState extends State<HiveFeedPage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: theme.scaffoldBackgroundColor,
-      ),
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: theme.scaffoldBackgroundColor,
+          ),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(

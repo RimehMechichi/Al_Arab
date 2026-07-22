@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/core.dart';
+import '../../domain/entities/auth_user.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({
-    super.key,
-    this.onLogin,
-    this.onGoogleLogin,
-    this.onFacebookLogin,
-    this.onLoginSuccess,
-  });
+  const LoginPage({super.key, this.onLoginSuccess});
 
-  final Future<bool> Function(String email, String password)? onLogin;
-  final Future<bool> Function()? onGoogleLogin;
-  final Future<bool> Function()? onFacebookLogin;
   final VoidCallback? onLoginSuccess;
 
   @override
@@ -25,7 +21,6 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _showEmailForm = false;
-  bool _isLoading = false;
   bool _obscurePassword = true;
 
   @override
@@ -35,41 +30,21 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  Future<void> _handleEmailLogin() async {
+  void _handleEmailLogin() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (widget.onLogin == null) {
-      widget.onLoginSuccess?.call();
-      return;
-    }
-    setState(() => _isLoading = true);
-    final success = await widget.onLogin!(
-      _emailController.text.trim(),
-      _passwordController.text,
+    context.read<AuthBloc>().add(
+      EmailSignInRequested(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      ),
     );
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    if (success) {
-      widget.onLoginSuccess?.call();
-    } else {
-      _showError('البريد الإلكتروني أو كلمة المرور غير صحيحة');
-    }
   }
 
-  Future<void> _handleSocialLogin(Future<bool> Function()? action) async {
-    if (action == null) {
-      widget.onLoginSuccess?.call();
-      return;
-    }
-    setState(() => _isLoading = true);
-    final success = await action();
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    if (success) {
-      widget.onLoginSuccess?.call();
-    } else {
-      _showError('تعذر تسجيل الدخول. يرجى المحاولة مرة أخرى.');
-    }
-  }
+  void _handleGoogleLogin() =>
+      context.read<AuthBloc>().add(const GoogleSignInRequested());
+
+  void _handleFacebookLogin() =>
+      context.read<AuthBloc>().add(const FacebookSignInRequested());
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -79,52 +54,67 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: SafeArea(
-          bottom: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      bottom: null,
-                      child: Container(height: 287, color: const Color(0xFF100F0D)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 51),
-                      child: Column(
-                        children: [
-                          const _LoginHero(),
-                          const SizedBox(height: 33),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
-                            child: _LoginCard(
-                              formKey: _formKey,
-                              emailController: _emailController,
-                              passwordController: _passwordController,
-                              showEmailForm: _showEmailForm,
-                              isLoading: _isLoading,
-                              obscurePassword: _obscurePassword,
-                              onGoogle: () => _handleSocialLogin(widget.onGoogleLogin),
-                              onFacebook: () => _handleSocialLogin(widget.onFacebookLogin),
-                              onGuest: () => widget.onLoginSuccess?.call(),
-                              onShowEmail: () => setState(() => _showEmailForm = true),
-                              onHideEmail: () => setState(() => _showEmailForm = false),
-                              onTogglePassword: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                              onEmailLogin: _handleEmailLogin,
-                            ),
-                          ),
-                        ],
+    return BlocConsumer<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthAuthenticated) widget.onLoginSuccess?.call();
+        if (state is AuthFailure && state.code != 'cancelled') {
+          _showError(state.message);
+        }
+      },
+      builder: (context, state) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          body: SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        bottom: null,
+                        child: Container(
+                          height: 287,
+                          color: const Color(0xFF100F0D),
+                        ),
                       ),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.only(top: 51),
+                        child: Column(
+                          children: [
+                            const _LoginHero(),
+                            const SizedBox(height: 33),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
+                              child: _LoginCard(
+                                formKey: _formKey,
+                                emailController: _emailController,
+                                passwordController: _passwordController,
+                                showEmailForm: _showEmailForm,
+                                loadingProvider: state is AuthLoading
+                                    ? state.provider
+                                    : null,
+                                obscurePassword: _obscurePassword,
+                                onGoogle: _handleGoogleLogin,
+                                onFacebook: _handleFacebookLogin,
+                                onGuest: () => widget.onLoginSuccess?.call(),
+                                onShowEmail: () =>
+                                    setState(() => _showEmailForm = true),
+                                onHideEmail: () =>
+                                    setState(() => _showEmailForm = false),
+                                onTogglePassword: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
+                                onEmailLogin: _handleEmailLogin,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -170,7 +160,7 @@ class _LoginCard extends StatelessWidget {
     required this.emailController,
     required this.passwordController,
     required this.showEmailForm,
-    required this.isLoading,
+    required this.loadingProvider,
     required this.obscurePassword,
     required this.onGoogle,
     required this.onFacebook,
@@ -185,7 +175,7 @@ class _LoginCard extends StatelessWidget {
   final TextEditingController emailController;
   final TextEditingController passwordController;
   final bool showEmailForm;
-  final bool isLoading;
+  final AuthProviderType? loadingProvider;
   final bool obscurePassword;
   final VoidCallback onGoogle;
   final VoidCallback onFacebook;
@@ -205,7 +195,11 @@ class _LoginCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(17),
         boxShadow: const [
-          BoxShadow(color: Color(0x12000000), blurRadius: 24, offset: Offset(0, 8)),
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: Column(
@@ -227,14 +221,14 @@ class _LoginCard extends StatelessWidget {
               emailController: emailController,
               passwordController: passwordController,
               obscurePassword: obscurePassword,
-              isLoading: isLoading,
+              isLoading: loadingProvider == AuthProviderType.email,
               onTogglePassword: onTogglePassword,
               onSubmit: onEmailLogin,
               onBack: onHideEmail,
             )
           else
             _LoginChoices(
-              isLoading: isLoading,
+              loadingProvider: loadingProvider,
               onGoogle: onGoogle,
               onFacebook: onFacebook,
               onGuest: onGuest,
@@ -250,14 +244,14 @@ class _LoginCard extends StatelessWidget {
 
 class _LoginChoices extends StatelessWidget {
   const _LoginChoices({
-    required this.isLoading,
+    required this.loadingProvider,
     required this.onGoogle,
     required this.onFacebook,
     required this.onGuest,
     required this.onEmail,
   });
 
-  final bool isLoading;
+  final AuthProviderType? loadingProvider;
   final VoidCallback onGoogle;
   final VoidCallback onFacebook;
   final VoidCallback onGuest;
@@ -266,6 +260,7 @@ class _LoginChoices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isBusy = loadingProvider != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -275,7 +270,8 @@ class _LoginChoices extends StatelessWidget {
           backgroundColor: colors.surface,
           foregroundColor: colors.onSurface,
           borderColor: colors.outlineVariant,
-          isLoading: isLoading,
+          isLoading: loadingProvider == AuthProviderType.google,
+          isEnabled: !isBusy,
           onTap: onGoogle,
         ),
         const SizedBox(height: 14),
@@ -284,22 +280,36 @@ class _LoginChoices extends StatelessWidget {
           icon: const CircleAvatar(
             radius: 12,
             backgroundColor: Colors.white,
-            child: Text('f', style: TextStyle(color: Color(0xFF1877F2), fontWeight: FontWeight.w800)),
+            child: Text(
+              'f',
+              style: TextStyle(
+                color: Color(0xFF1877F2),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           backgroundColor: const Color(0xFF1877F2),
           foregroundColor: Colors.white,
-          isLoading: isLoading,
+          isLoading: loadingProvider == AuthProviderType.facebook,
+          isEnabled: !isBusy,
           onTap: onFacebook,
         ),
         const SizedBox(height: 29),
         Row(
           children: [
-            Expanded(child: Divider(color: colors.outlineVariant, thickness: 1.3)),
+            Expanded(
+              child: Divider(color: colors.outlineVariant, thickness: 1.3),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Text('أو', style: TextStyle(color: colors.onSurfaceVariant)),
+              child: Text(
+                'أو',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
             ),
-            Expanded(child: Divider(color: colors.outlineVariant, thickness: 1.3)),
+            Expanded(
+              child: Divider(color: colors.outlineVariant, thickness: 1.3),
+            ),
           ],
         ),
         const SizedBox(height: 28),
@@ -309,11 +319,12 @@ class _LoginChoices extends StatelessWidget {
           backgroundColor: colors.surfaceContainerHighest,
           foregroundColor: colors.onSurface,
           borderColor: colors.outlineVariant,
+          isEnabled: !isBusy,
           onTap: onGuest,
         ),
         const SizedBox(height: 17),
         TextButton.icon(
-          onPressed: onEmail,
+          onPressed: isBusy ? null : onEmail,
           icon: const Icon(Icons.email, size: 15, color: AppColors.primary),
           label: const Text(
             'تسجيل الدخول بالبريد الإلكتروني',
@@ -367,7 +378,8 @@ class _EmailForm extends StatelessWidget {
               prefixIcon: Icon(Icons.email_outlined),
             ),
             validator: (value) {
-              if (value == null || value.trim().isEmpty) return 'أدخل بريدك الإلكتروني';
+              if (value == null || value.trim().isEmpty)
+                return 'أدخل بريدك الإلكتروني';
               if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) {
                 return 'أدخل بريداً إلكترونياً صحيحاً';
               }
@@ -384,7 +396,11 @@ class _EmailForm extends StatelessWidget {
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
                 onPressed: onTogglePassword,
-                icon: Icon(obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(
+                  obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
               ),
             ),
             validator: (value) {
@@ -402,7 +418,10 @@ class _EmailForm extends StatelessWidget {
             isLoading: isLoading,
             onTap: onSubmit,
           ),
-          TextButton(onPressed: onBack, child: const Text('العودة إلى خيارات الدخول')),
+          TextButton(
+            onPressed: onBack,
+            child: const Text('العودة إلى خيارات الدخول'),
+          ),
         ],
       ),
     );
@@ -418,6 +437,7 @@ class _LoginButton extends StatelessWidget {
     required this.onTap,
     this.borderColor,
     this.isLoading = false,
+    this.isEnabled = true,
   });
 
   final String title;
@@ -427,6 +447,7 @@ class _LoginButton extends StatelessWidget {
   final Color? borderColor;
   final VoidCallback onTap;
   final bool isLoading;
+  final bool isEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -436,17 +457,22 @@ class _LoginButton extends StatelessWidget {
         color: backgroundColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: borderColor == null ? BorderSide.none : BorderSide(color: borderColor!),
+          side: borderColor == null
+              ? BorderSide.none
+              : BorderSide(color: borderColor!),
         ),
         child: InkWell(
-          onTap: isLoading ? null : onTap,
+          onTap: isLoading || !isEnabled ? null : onTap,
           borderRadius: BorderRadius.circular(10),
           child: Center(
             child: isLoading
                 ? SizedBox(
                     width: 21,
                     height: 21,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: foregroundColor),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: foregroundColor,
+                    ),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,
@@ -478,7 +504,11 @@ class _GoogleIcon extends StatelessWidget {
     return const Text(
       'G',
       textDirection: TextDirection.ltr,
-      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFF4285F4)),
+      style: TextStyle(
+        fontSize: 21,
+        fontWeight: FontWeight.w900,
+        color: Color(0xFF4285F4),
+      ),
     );
   }
 }
@@ -491,7 +521,11 @@ class _TermsText extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Text.rich(
       TextSpan(
-        style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant, height: 1.65),
+        style: TextStyle(
+          fontSize: 12,
+          color: colors.onSurfaceVariant,
+          height: 1.65,
+        ),
         children: const [
           TextSpan(text: 'بالمتابعة أنت توافق على '),
           TextSpan(
