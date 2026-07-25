@@ -99,13 +99,61 @@ class AlArabApp extends StatefulWidget {
 }
 
 class _AlArabAppState extends State<AlArabApp> {
+  static const _emailLinksChannel = MethodChannel(
+    'com.alarab.news/email_links',
+  );
+
   late ThemeMode _themeMode;
   late final _router = createAppRouter(onDarkModeChanged: _setDarkMode);
+  late final AuthBloc _authBloc;
 
   @override
   void initState() {
     super.initState();
     _themeMode = widget.initialDarkMode ? ThemeMode.dark : ThemeMode.light;
+    _authBloc = AuthBloc(
+      sendEmailSignInLink: SendEmailSignInLink(widget.authRepository),
+      completeEmailLinkSignIn: CompleteEmailLinkSignIn(widget.authRepository),
+      signInWithGoogle: SignInWithGoogle(widget.authRepository),
+      signInWithFacebook: SignInWithFacebook(widget.authRepository),
+      signOutUser: SignOutUser(widget.authRepository),
+      initialUser: widget.initialUser,
+    );
+    _emailLinksChannel.setMethodCallHandler(_handleEmailLinkMethod);
+    _readInitialEmailLink();
+  }
+
+  Future<void> _readInitialEmailLink() async {
+    try {
+      final link = await _emailLinksChannel.invokeMethod<String>(
+        'getInitialLink',
+      );
+      if (link != null) _handleEmailLink(link);
+    } on MissingPluginException {
+      // Native email-link delivery is currently configured on Android.
+    }
+  }
+
+  Future<void> _handleEmailLinkMethod(MethodCall call) async {
+    if (call.method == 'onLink' && call.arguments is String) {
+      _handleEmailLink(call.arguments as String);
+    }
+  }
+
+  void _handleEmailLink(String link) {
+    final uri = Uri.tryParse(link);
+    if (uri == null) return;
+    if (uri.path == '/__/auth/links' ||
+        uri.queryParameters['mode'] == 'signIn') {
+      _authBloc.add(EmailLinkOpened(emailLink: link));
+    }
+  }
+
+  @override
+  void dispose() {
+    _emailLinksChannel.setMethodCallHandler(null);
+    _authBloc.close();
+    super.dispose();
   }
 
   Future<void> _setDarkMode(bool enabled) async {
@@ -140,15 +188,7 @@ class _AlArabAppState extends State<AlArabApp> {
                   ),
           child: MultiBlocProvider(
             providers: [
-              BlocProvider(
-                create: (_) => AuthBloc(
-                  signInWithEmail: SignInWithEmail(widget.authRepository),
-                  signInWithGoogle: SignInWithGoogle(widget.authRepository),
-                  signInWithFacebook: SignInWithFacebook(widget.authRepository),
-                  signOutUser: SignOutUser(widget.authRepository),
-                  initialUser: widget.initialUser,
-                ),
-              ),
+              BlocProvider.value(value: _authBloc),
               BlocProvider(
                 create: (_) => FeedBloc(feedRepository: widget.repository),
               ),

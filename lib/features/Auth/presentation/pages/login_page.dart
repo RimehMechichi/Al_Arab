@@ -19,25 +19,20 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _showEmailForm = false;
-  bool _obscurePassword = true;
+  bool _showEmailLinkForm = false;
 
   @override
   void dispose() {
     _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
-  void _handleEmailLogin() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    context.read<AuthBloc>().add(
-      EmailSignInRequested(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      ),
-    );
+  void _handleEmailLinkLogin() {
+    final form = _formKey.currentState;
+    if (form != null && !form.validate()) return;
+    final email = _emailController.text.trim();
+    if (email.isEmpty) return;
+    context.read<AuthBloc>().add(EmailLinkRequested(email: email));
   }
 
   void _handleGoogleLogin() =>
@@ -91,23 +86,21 @@ class _LoginPageState extends State<LoginPage> {
                               child: _LoginCard(
                                 formKey: _formKey,
                                 emailController: _emailController,
-                                passwordController: _passwordController,
-                                showEmailForm: _showEmailForm,
+                                showEmailLinkForm: _showEmailLinkForm,
+                                emailLinkSentTo: state is AuthEmailLinkSent
+                                    ? state.email
+                                    : null,
                                 loadingProvider: state is AuthLoading
                                     ? state.provider
                                     : null,
-                                obscurePassword: _obscurePassword,
                                 onGoogle: _handleGoogleLogin,
                                 onFacebook: _handleFacebookLogin,
                                 onGuest: () => widget.onLoginSuccess?.call(),
-                                onShowEmail: () =>
-                                    setState(() => _showEmailForm = true),
+                                onShowEmailLink: () =>
+                                    setState(() => _showEmailLinkForm = true),
                                 onHideEmail: () =>
-                                    setState(() => _showEmailForm = false),
-                                onTogglePassword: () => setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                ),
-                                onEmailLogin: _handleEmailLogin,
+                                    setState(() => _showEmailLinkForm = false),
+                                onEmailLinkLogin: _handleEmailLinkLogin,
                               ),
                             ),
                           ],
@@ -158,32 +151,28 @@ class _LoginCard extends StatelessWidget {
   const _LoginCard({
     required this.formKey,
     required this.emailController,
-    required this.passwordController,
-    required this.showEmailForm,
+    required this.showEmailLinkForm,
+    required this.emailLinkSentTo,
     required this.loadingProvider,
-    required this.obscurePassword,
     required this.onGoogle,
     required this.onFacebook,
     required this.onGuest,
-    required this.onShowEmail,
+    required this.onShowEmailLink,
     required this.onHideEmail,
-    required this.onTogglePassword,
-    required this.onEmailLogin,
+    required this.onEmailLinkLogin,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
-  final TextEditingController passwordController;
-  final bool showEmailForm;
+  final bool showEmailLinkForm;
+  final String? emailLinkSentTo;
   final AuthProviderType? loadingProvider;
-  final bool obscurePassword;
   final VoidCallback onGoogle;
   final VoidCallback onFacebook;
   final VoidCallback onGuest;
-  final VoidCallback onShowEmail;
+  final VoidCallback onShowEmailLink;
   final VoidCallback onHideEmail;
-  final VoidCallback onTogglePassword;
-  final VoidCallback onEmailLogin;
+  final VoidCallback onEmailLinkLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -215,15 +204,19 @@ class _LoginCard extends StatelessWidget {
             style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 26),
-          if (showEmailForm)
-            _EmailForm(
+          if (showEmailLinkForm && emailLinkSentTo != null)
+            _EmailLinkSent(
+              email: emailLinkSentTo!,
+              isLoading: loadingProvider == AuthProviderType.email,
+              onResend: onEmailLinkLogin,
+              onBack: onHideEmail,
+            )
+          else if (showEmailLinkForm)
+            _EmailLinkForm(
               formKey: formKey,
               emailController: emailController,
-              passwordController: passwordController,
-              obscurePassword: obscurePassword,
               isLoading: loadingProvider == AuthProviderType.email,
-              onTogglePassword: onTogglePassword,
-              onSubmit: onEmailLogin,
+              onSubmit: onEmailLinkLogin,
               onBack: onHideEmail,
             )
           else
@@ -232,7 +225,7 @@ class _LoginCard extends StatelessWidget {
               onGoogle: onGoogle,
               onFacebook: onFacebook,
               onGuest: onGuest,
-              onEmail: onShowEmail,
+              onEmailLink: onShowEmailLink,
             ),
           const SizedBox(height: 27),
           const _TermsText(),
@@ -248,14 +241,14 @@ class _LoginChoices extends StatelessWidget {
     required this.onGoogle,
     required this.onFacebook,
     required this.onGuest,
-    required this.onEmail,
+    required this.onEmailLink,
   });
 
   final AuthProviderType? loadingProvider;
   final VoidCallback onGoogle;
   final VoidCallback onFacebook;
   final VoidCallback onGuest;
-  final VoidCallback onEmail;
+  final VoidCallback onEmailLink;
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +287,17 @@ class _LoginChoices extends StatelessWidget {
           isEnabled: !isBusy,
           onTap: onFacebook,
         ),
+        const SizedBox(height: 14),
+        _LoginButton(
+          title: 'الدخول برابط عبر البريد',
+          icon: const Icon(Icons.mark_email_unread_outlined, size: 22),
+          backgroundColor: colors.surface,
+          foregroundColor: const Color(0xFFB3122E),
+          borderColor: const Color(0xFFB3122E),
+          isLoading: loadingProvider == AuthProviderType.email,
+          isEnabled: !isBusy,
+          onTap: onEmailLink,
+        ),
         const SizedBox(height: 29),
         Row(
           children: [
@@ -322,97 +326,56 @@ class _LoginChoices extends StatelessWidget {
           isEnabled: !isBusy,
           onTap: onGuest,
         ),
-        const SizedBox(height: 17),
-        TextButton.icon(
-          onPressed: isBusy ? null : onEmail,
-          icon: const Icon(Icons.email, size: 15, color: AppColors.primary),
-          label: const Text(
-            'تسجيل الدخول بالبريد الإلكتروني',
-            style: TextStyle(
-              color: Color(0xFFB3122E),
-              fontWeight: FontWeight.w700,
-              decoration: TextDecoration.underline,
-              decorationColor: Color(0xFFB3122E),
-            ),
-          ),
-        ),
       ],
     );
   }
 }
 
-class _EmailForm extends StatelessWidget {
-  const _EmailForm({
+class _EmailLinkForm extends StatelessWidget {
+  const _EmailLinkForm({
     required this.formKey,
     required this.emailController,
-    required this.passwordController,
-    required this.obscurePassword,
     required this.isLoading,
-    required this.onTogglePassword,
     required this.onSubmit,
     required this.onBack,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
-  final TextEditingController passwordController;
-  final bool obscurePassword;
   final bool isLoading;
-  final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Form(
       key: formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'أدخل بريدك وسنرسل إليك رابطاً آمناً لتسجيل الدخول بدون كلمة مرور.',
+            style: TextStyle(color: colors.onSurfaceVariant, height: 1.5),
+          ),
+          const SizedBox(height: 18),
           TextFormField(
             controller: emailController,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
             textDirection: TextDirection.ltr,
+            onFieldSubmitted: (_) => onSubmit(),
             decoration: const InputDecoration(
               labelText: 'البريد الإلكتروني',
               prefixIcon: Icon(Icons.email_outlined),
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty)
-                return 'أدخل بريدك الإلكتروني';
-              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) {
-                return 'أدخل بريداً إلكترونياً صحيحاً';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 15),
-          TextFormField(
-            controller: passwordController,
-            obscureText: obscurePassword,
-            textDirection: TextDirection.ltr,
-            decoration: InputDecoration(
-              labelText: 'كلمة المرور',
-              prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(
-                onPressed: onTogglePassword,
-                icon: Icon(
-                  obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-              ),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) return 'أدخل كلمة المرور';
-              if (value.length < 6) return 'يجب ألا تقل كلمة المرور عن 6 أحرف';
-              return null;
-            },
+            validator: _validateEmail,
           ),
           const SizedBox(height: 18),
           _LoginButton(
-            title: 'تسجيل الدخول',
-            icon: const Icon(Icons.login, color: Colors.white),
+            title: 'إرسال رابط الدخول',
+            icon: const Icon(Icons.send_outlined, color: Colors.white),
             backgroundColor: const Color(0xFFB3122E),
             foregroundColor: Colors.white,
             isLoading: isLoading,
@@ -426,6 +389,82 @@ class _EmailForm extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EmailLinkSent extends StatelessWidget {
+  const _EmailLinkSent({
+    required this.email,
+    required this.isLoading,
+    required this.onResend,
+    required this.onBack,
+  });
+
+  final String email;
+  final bool isLoading;
+  final VoidCallback onResend;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Icon(
+          Icons.mark_email_read_outlined,
+          size: 54,
+          color: AppColors.primary,
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'تحقق من بريدك الإلكتروني',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'أرسلنا رابط تسجيل الدخول إلى\n$email\nافتح الرابط على هذا الجهاز لإكمال الدخول.',
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(color: colors.onSurfaceVariant, height: 1.6),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'إذا لم تجده خلال دقائق، تحقق من مجلد الرسائل غير المرغوب فيها.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: colors.onSurfaceVariant,
+            fontSize: 12,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: isLoading ? null : onResend,
+          icon: isLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh),
+          label: const Text('إعادة إرسال الرابط'),
+        ),
+        TextButton(
+          onPressed: onBack,
+          child: const Text('العودة إلى خيارات الدخول'),
+        ),
+      ],
+    );
+  }
+}
+
+String? _validateEmail(String? value) {
+  if (value == null || value.trim().isEmpty) return 'أدخل بريدك الإلكتروني';
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim())) {
+    return 'أدخل بريداً إلكترونياً صحيحاً';
+  }
+  return null;
 }
 
 class _LoginButton extends StatelessWidget {

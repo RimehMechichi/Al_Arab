@@ -10,6 +10,10 @@ import '../../features/Feed/presentation/pages/hive_feed_page.dart';
 import '../../features/Feed/presentation/pages/opinion_articles_page.dart';
 import '../../features/Feed/presentation/pages/search_page.dart';
 import '../../features/Feed/presentation/bloc/feed_bloc.dart';
+import '../../features/Notifications/presentation/pages/notifications_page.dart';
+import '../../features/information/presentation/pages/about_page.dart';
+import '../../features/information/presentation/pages/contact_page.dart';
+import '../../features/information/presentation/pages/privacy_page.dart';
 import '../../features/Profile/presentation/pages/profile_page.dart';
 import '../../features/onboarding/presentation/pages/interests_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_screen.dart';
@@ -126,6 +130,26 @@ GoRouter createAppRouter({required ValueChanged<bool> onDarkModeChanged}) =>
           path: AppRoutes.issuesPath,
           name: AppRoutes.issues,
           builder: (_, _) => const IssuesPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.notificationsPath,
+          name: AppRoutes.notifications,
+          builder: (_, _) => const NotificationsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.contactPath,
+          name: AppRoutes.contact,
+          builder: (_, _) => const ContactPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.aboutPath,
+          name: AppRoutes.about,
+          builder: (_, _) => const AboutPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.privacyPath,
+          name: AppRoutes.privacy,
+          builder: (_, _) => const PrivacyPage(),
         ),
         GoRoute(
           path: AppRoutes.searchPath,

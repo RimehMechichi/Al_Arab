@@ -1,27 +1,26 @@
-import 'package:alarab/core/errors/app_exceptions.dart';
 import 'package:alarab/features/Auth/auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   AuthUser? googleUser;
   AuthUser? facebookUser;
-  Object? facebookError;
+  AuthUser? emailLinkUser;
+  String? sentLinkEmail;
 
   @override
-  Future<AuthUser> signInWithEmail({
-    required String email,
-    required String password,
-  }) async =>
-      AuthUser(id: 'email-id', email: email, provider: AuthProviderType.email);
+  Future<void> sendEmailSignInLink(String email) async {
+    sentLinkEmail = email;
+  }
+
+  @override
+  Future<AuthUser> signInWithEmailLink(String emailLink) async =>
+      emailLinkUser!;
 
   @override
   Future<AuthUser> signInWithGoogle() async => googleUser!;
 
   @override
-  Future<AuthUser> signInWithFacebook() async {
-    if (facebookError case final error?) throw error;
-    return facebookUser!;
-  }
+  Future<AuthUser> signInWithFacebook() async => facebookUser!;
 
   @override
   Future<AuthUser?> restoreSession() async => null;
@@ -31,7 +30,8 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 AuthBloc _createBloc(AuthRepository repository) => AuthBloc(
-  signInWithEmail: SignInWithEmail(repository),
+  sendEmailSignInLink: SendEmailSignInLink(repository),
+  completeEmailLinkSignIn: CompleteEmailLinkSignIn(repository),
   signInWithGoogle: SignInWithGoogle(repository),
   signInWithFacebook: SignInWithFacebook(repository),
   signOutUser: SignOutUser(repository),
@@ -46,7 +46,8 @@ void main() {
     );
     final repository = _FakeAuthRepository();
     final bloc = AuthBloc(
-      signInWithEmail: SignInWithEmail(repository),
+      sendEmailSignInLink: SendEmailSignInLink(repository),
+      completeEmailLinkSignIn: CompleteEmailLinkSignIn(repository),
       signInWithGoogle: SignInWithGoogle(repository),
       signInWithFacebook: SignInWithFacebook(repository),
       signOutUser: SignOutUser(repository),
@@ -79,22 +80,63 @@ void main() {
     await bloc.close();
   });
 
-  test('Facebook failure exposes repository message and code', () async {
+  test('email link request emits loading then sent confirmation', () async {
+    final repository = _FakeAuthRepository();
+    final bloc = _createBloc(repository);
+    final states = <AuthState>[];
+    final subscription = bloc.stream.listen(states.add);
+
+    bloc.add(const EmailLinkRequested(email: 'reader@example.com'));
+    await bloc.stream.firstWhere((state) => state is AuthEmailLinkSent);
+
+    expect(repository.sentLinkEmail, 'reader@example.com');
+    expect(states, const [
+      AuthLoading(provider: AuthProviderType.email),
+      AuthEmailLinkSent('reader@example.com'),
+    ]);
+    await subscription.cancel();
+    await bloc.close();
+  });
+
+  test('Facebook event emits loading then authenticated', () async {
     final repository = _FakeAuthRepository()
-      ..facebookError = const AuthException(
-        'Facebook failed',
-        code: 'facebook-error',
+      ..facebookUser = const AuthUser(
+        id: 'facebook-id',
+        email: 'reader@example.com',
+        provider: AuthProviderType.facebook,
       );
     final bloc = _createBloc(repository);
     final states = <AuthState>[];
     final subscription = bloc.stream.listen(states.add);
 
     bloc.add(const FacebookSignInRequested());
-    await bloc.stream.firstWhere((state) => state is AuthFailure);
+    await bloc.stream.firstWhere((state) => state is AuthAuthenticated);
 
     expect(states, [
       const AuthLoading(provider: AuthProviderType.facebook),
-      const AuthFailure('Facebook failed', code: 'facebook-error'),
+      AuthAuthenticated(repository.facebookUser!),
+    ]);
+    await subscription.cancel();
+    await bloc.close();
+  });
+
+  test('opening an email link completes authentication', () async {
+    const user = AuthUser(
+      id: 'email-link-id',
+      email: 'reader@example.com',
+      provider: AuthProviderType.email,
+    );
+    final repository = _FakeAuthRepository()..emailLinkUser = user;
+    final bloc = _createBloc(repository);
+    final states = <AuthState>[];
+    final subscription = bloc.stream.listen(states.add);
+
+    bloc.add(const EmailLinkOpened(emailLink: 'https://example.com/link'));
+    await bloc.stream.firstWhere((state) => state is AuthAuthenticated);
+
+    expect(states, const [
+      AuthLoading(provider: AuthProviderType.email),
+      AuthAuthenticated(user),
     ]);
     await subscription.cancel();
     await bloc.close();

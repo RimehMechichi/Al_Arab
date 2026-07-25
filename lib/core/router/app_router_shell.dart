@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/bottom_nav.dart';
@@ -26,23 +25,18 @@ class _AppRouterShellState extends State<AppRouterShell> {
   }
 
   void _goToRoute(String route) {
-    if (route == AppRoutes.issues) {
+    const pushedRoutes = {
+      AppRoutes.issues,
+      AppRoutes.notifications,
+      AppRoutes.contact,
+      AppRoutes.about,
+      AppRoutes.privacy,
+    };
+    if (pushedRoutes.contains(route)) {
       context.pushNamed(route);
       return;
     }
     context.goNamed(route);
-  }
-
-  Future<void> _openWebsite() async {
-    final opened = await launchUrl(
-      Uri.parse('https://alarab.co.uk'),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر فتح موقع صحيفة العرب')),
-      );
-    }
   }
 
   @override
@@ -52,7 +46,6 @@ class _AppRouterShellState extends State<AppRouterShell> {
       onHomeSelected: _goHome,
       onSectionSelected: (section) => _goHome(section: section),
       onRouteSelected: _goToRoute,
-      onWebsiteSelected: _openWebsite,
     ),
     body: AppDrawerScope(
       openDrawer: () => _scaffoldKey.currentState?.openDrawer(),

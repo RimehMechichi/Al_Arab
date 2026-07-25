@@ -1,10 +1,8 @@
 import '../entities/auth_user.dart';
 
 abstract interface class AuthRepository {
-  Future<AuthUser> signInWithEmail({
-    required String email,
-    required String password,
-  });
+  Future<void> sendEmailSignInLink(String email);
+  Future<AuthUser> signInWithEmailLink(String emailLink);
   Future<AuthUser> signInWithGoogle();
   Future<AuthUser> signInWithFacebook();
   Future<AuthUser?> restoreSession();

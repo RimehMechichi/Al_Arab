@@ -34,6 +34,14 @@ final class AuthAuthenticated extends AuthState {
   List<Object?> get props => [user];
 }
 
+final class AuthEmailLinkSent extends AuthState {
+  const AuthEmailLinkSent(this.email);
+  final String email;
+
+  @override
+  List<Object?> get props => [email];
+}
+
 final class AuthFailure extends AuthState {
   const AuthFailure(this.message, {this.code});
   final String message;

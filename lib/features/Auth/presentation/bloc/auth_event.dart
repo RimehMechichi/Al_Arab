@@ -7,13 +7,20 @@ sealed class AuthEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-final class EmailSignInRequested extends AuthEvent {
-  const EmailSignInRequested({required this.email, required this.password});
+final class EmailLinkRequested extends AuthEvent {
+  const EmailLinkRequested({required this.email});
   final String email;
-  final String password;
 
   @override
-  List<Object?> get props => [email, password];
+  List<Object?> get props => [email];
+}
+
+final class EmailLinkOpened extends AuthEvent {
+  const EmailLinkOpened({required this.emailLink});
+  final String emailLink;
+
+  @override
+  List<Object?> get props => [emailLink];
 }
 
 final class GoogleSignInRequested extends AuthEvent {

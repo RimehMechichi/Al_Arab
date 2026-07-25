@@ -1,8 +1,10 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthenticationCancelled implements Exception {
   const AuthenticationCancelled();
@@ -12,8 +14,22 @@ class AuthenticationConfigurationException implements Exception {
   const AuthenticationConfigurationException();
 }
 
+class EmailLinkDeliveryException implements Exception {
+  const EmailLinkDeliveryException(this.code, [this.message]);
+
+  final String code;
+  final String? message;
+}
+
+class FacebookLoginException implements Exception {
+  const FacebookLoginException([this.message]);
+
+  final String? message;
+}
+
 abstract interface class AuthRemoteDataSource {
-  Future<UserCredential> signInWithEmail(String email, String password);
+  Future<void> sendEmailSignInLink(String email);
+  Future<UserCredential> signInWithEmailLink(String emailLink);
   Future<UserCredential> signInWithGoogle();
   Future<UserCredential> signInWithFacebook();
   Future<User?> currentUser();
@@ -21,10 +37,14 @@ abstract interface class AuthRemoteDataSource {
 }
 
 class FirebaseAuthDataSource implements AuthRemoteDataSource {
-  FirebaseAuthDataSource({FirebaseAuth? firebaseAuth})
-    : _injectedAuth = firebaseAuth;
+  FirebaseAuthDataSource({
+    FirebaseAuth? firebaseAuth,
+    FirebaseFunctions? firebaseFunctions,
+  }) : _injectedAuth = firebaseAuth,
+       _injectedFunctions = firebaseFunctions;
 
   final FirebaseAuth? _injectedAuth;
+  final FirebaseFunctions? _injectedFunctions;
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   final FacebookAuth _facebookAuth = FacebookAuth.instance;
   bool _googleInitialized = false;
@@ -44,6 +64,11 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
     'GOOGLE_SERVER_CLIENT_ID',
   );
   static const _googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+  static const _firebaseFunctionsRegion = String.fromEnvironment(
+    'FIREBASE_FUNCTIONS_REGION',
+    defaultValue: 'us-central1',
+  );
+  static const _pendingEmailKey = 'pending_email_link_sign_in';
 
   Future<FirebaseAuth> _auth() async {
     if (_injectedAuth != null) return _injectedAuth;
@@ -82,9 +107,47 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserCredential> signInWithEmail(String email, String password) async {
+  Future<void> sendEmailSignInLink(String email) async {
+    await _auth();
+    final functions =
+        _injectedFunctions ??
+        FirebaseFunctions.instanceFor(region: _firebaseFunctionsRegion);
+    try {
+      await functions.httpsCallable('requestEmailSignIn').call<void>({
+        'email': email,
+      });
+    } on FirebaseFunctionsException catch (error) {
+      throw EmailLinkDeliveryException(error.code, error.message);
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_pendingEmailKey, email);
+  }
+
+  @override
+  Future<UserCredential> signInWithEmailLink(String emailLink) async {
     final auth = await _auth();
-    return auth.signInWithEmailAndPassword(email: email, password: password);
+    if (!auth.isSignInWithEmailLink(emailLink)) {
+      throw FirebaseAuthException(
+        code: 'invalid-email-link',
+        message: 'The supplied URL is not an email sign-in link.',
+      );
+    }
+
+    final preferences = await SharedPreferences.getInstance();
+    final email = preferences.getString(_pendingEmailKey);
+    if (email == null || email.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'missing-email-for-link',
+        message: 'No email is stored for this sign-in link.',
+      );
+    }
+
+    final credential = await auth.signInWithEmailLink(
+      email: email,
+      emailLink: emailLink,
+    );
+    await preferences.remove(_pendingEmailKey);
+    return credential;
   }
 
   @override
@@ -110,17 +173,18 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
   @override
   Future<UserCredential> signInWithFacebook() async {
     final auth = await _auth();
-    if (kIsWeb) return auth.signInWithPopup(FacebookAuthProvider());
-    final result = await _facebookAuth.login(permissions: const ['email']);
+    late final LoginResult result;
+    try {
+      result = await _facebookAuth.login(permissions: const ['email']);
+    } catch (error) {
+      throw FacebookLoginException(error.toString());
+    }
     if (result.status == LoginStatus.cancelled) {
       throw const AuthenticationCancelled();
     }
     final token = result.accessToken;
     if (result.status != LoginStatus.success || token == null) {
-      throw FirebaseAuthException(
-        code: 'facebook-sign-in-failed',
-        message: result.message,
-      );
+      throw FacebookLoginException(result.message);
     }
     return auth.signInWithCredential(
       FacebookAuthProvider.credential(token.tokenString),

@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the trusted Cloud Function and the Trigger Email extension use
+    // these collections. Mobile clients cannot send arbitrary email.
+    match /mail/{document} {
+      allow read, write: if false;
+    }
+
+    match /emailSignInRateLimits/{document} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

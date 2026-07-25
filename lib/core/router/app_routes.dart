@@ -11,6 +11,9 @@ class AppRoutes {
   static const notifications = 'notifications';
   static const issues = 'issues';
   static const profile = 'profile';
+  static const contact = 'contact';
+  static const about = 'about';
+  static const privacy = 'privacy';
   static const article = 'article';
   static const search = 'search';
 
@@ -26,6 +29,9 @@ class AppRoutes {
   static const notificationsPath = '/notifications';
   static const issuesPath = '/issues';
   static const profilePath = '/profile';
+  static const contactPath = '/contact';
+  static const aboutPath = '/about';
+  static const privacyPath = '/privacy';
   static const articlePath = '/article/:id';
   static const searchPath = '/search';
 

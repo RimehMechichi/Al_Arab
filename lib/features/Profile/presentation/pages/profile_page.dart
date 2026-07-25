@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/core.dart';
 import '../../../../core/preferences/interest_preferences.dart';
@@ -139,9 +140,9 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppSpacing.lg),
               const _SectionTitle(title: 'المزيد'),
               const SizedBox(height: AppSpacing.sm),
-              const _SettingsCard(
+              _SettingsCard(
                 children: [
-                  _SettingLink(
+                  const _SettingLink(
                     icon: Icons.language_rounded,
                     title: 'اللغة',
                     value: 'العربية',
@@ -149,10 +150,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   _SettingLink(
                     icon: Icons.info_outline_rounded,
                     title: 'عن صحيفة العرب',
+                    onTap: () => context.pushNamed(AppRoutes.about),
                   ),
                   _SettingLink(
                     icon: Icons.privacy_tip_outlined,
                     title: 'سياسة الخصوصية',
+                    onTap: () => context.pushNamed(AppRoutes.privacy),
                     showDivider: false,
                   ),
                 ],
@@ -444,17 +447,20 @@ class _SettingLink extends StatelessWidget {
     required this.icon,
     required this.title,
     this.value,
+    this.onTap,
     this.showDivider = true,
   });
   final IconData icon;
   final String title;
   final String? value;
+  final VoidCallback? onTap;
   final bool showDivider;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       ListTile(
+        onTap: onTap,
         leading: _SettingIcon(icon: icon),
         title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
         trailing: value == null

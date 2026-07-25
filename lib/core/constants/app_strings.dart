@@ -18,8 +18,6 @@ class AppStrings {
   static const String login = 'تسجيل الدخول';
   static const String logout = 'تسجيل الخروج';
   static const String email = 'البريد الإلكتروني';
-  static const String password = 'كلمة المرور';
-  static const String rememberMe = 'تذكرني';
   static const String continueAsGuest = 'المتابعة كزائر';
   static const String welcomeBack = 'مرحباً بك في العرب';
   static const String loginSubtitle = 'سجل الدخول لحفظ الأخبار ومتابعة اهتماماتك';

@@ -26,13 +26,11 @@ class AppSideDrawer extends StatelessWidget {
     required this.onHomeSelected,
     required this.onSectionSelected,
     required this.onRouteSelected,
-    required this.onWebsiteSelected,
   });
 
   final VoidCallback onHomeSelected;
   final ValueChanged<String> onSectionSelected;
   final ValueChanged<String> onRouteSelected;
-  final VoidCallback onWebsiteSelected;
 
   static const _sections = <_DrawerSection>[
     _DrawerSection('أخبار', Icons.article_outlined),
@@ -83,7 +81,10 @@ class AppSideDrawer extends StatelessWidget {
                     IconButton(
                       tooltip: 'إغلاق القائمة',
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -148,6 +149,14 @@ class AppSideDrawer extends StatelessWidget {
                       ),
                     ),
                     _DrawerTile(
+                      label: 'الإشعارات',
+                      icon: Icons.notifications_none_rounded,
+                      onTap: () => _closeThen(
+                        context,
+                        () => onRouteSelected(AppRoutes.notifications),
+                      ),
+                    ),
+                    _DrawerTile(
                       label: 'حسابي',
                       icon: Icons.person_outline_rounded,
                       onTap: () => _closeThen(
@@ -158,7 +167,26 @@ class AppSideDrawer extends StatelessWidget {
                     _DrawerTile(
                       label: 'اتصل بنا',
                       icon: Icons.mail_outline_rounded,
-                      onTap: () => _closeThen(context, onWebsiteSelected),
+                      onTap: () => _closeThen(
+                        context,
+                        () => onRouteSelected(AppRoutes.contact),
+                      ),
+                    ),
+                    _DrawerTile(
+                      label: 'عن صحيفة العرب',
+                      icon: Icons.info_outline_rounded,
+                      onTap: () => _closeThen(
+                        context,
+                        () => onRouteSelected(AppRoutes.about),
+                      ),
+                    ),
+                    _DrawerTile(
+                      label: 'سياسة الخصوصية',
+                      icon: Icons.privacy_tip_outlined,
+                      onTap: () => _closeThen(
+                        context,
+                        () => onRouteSelected(AppRoutes.privacy),
+                      ),
                     ),
                   ],
                 ),

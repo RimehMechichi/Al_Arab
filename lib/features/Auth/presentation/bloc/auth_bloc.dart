@@ -8,7 +8,8 @@ import 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({
-    required this.signInWithEmail,
+    required this.sendEmailSignInLink,
+    required this.completeEmailLinkSignIn,
     required this.signInWithGoogle,
     required this.signInWithFacebook,
     required this.signOutUser,
@@ -18,25 +19,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
              ? const AuthInitial()
              : AuthAuthenticated(initialUser),
        ) {
-    on<EmailSignInRequested>(_onEmailSignIn);
+    on<EmailLinkRequested>(_onEmailLinkRequested);
+    on<EmailLinkOpened>(_onEmailLinkOpened);
     on<GoogleSignInRequested>(_onGoogleSignIn);
     on<FacebookSignInRequested>(_onFacebookSignIn);
     on<SignOutRequested>(_onSignOut);
   }
 
-  final SignInWithEmail signInWithEmail;
+  final SendEmailSignInLink sendEmailSignInLink;
+  final CompleteEmailLinkSignIn completeEmailLinkSignIn;
   final SignInWithGoogle signInWithGoogle;
   final SignInWithFacebook signInWithFacebook;
   final SignOutUser signOutUser;
-
-  Future<void> _onEmailSignIn(
-    EmailSignInRequested event,
-    Emitter<AuthState> emit,
-  ) => _authenticate(
-    () => signInWithEmail(email: event.email, password: event.password),
-    emit,
-    AuthProviderType.email,
-  );
 
   Future<void> _onGoogleSignIn(
     GoogleSignInRequested event,
@@ -47,6 +41,34 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     FacebookSignInRequested event,
     Emitter<AuthState> emit,
   ) => _authenticate(signInWithFacebook.call, emit, AuthProviderType.facebook);
+
+  Future<void> _onEmailLinkRequested(
+    EmailLinkRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading(provider: AuthProviderType.email));
+    try {
+      await sendEmailSignInLink(event.email);
+      emit(AuthEmailLinkSent(event.email));
+    } on AuthException catch (error) {
+      emit(AuthFailure(error.message, code: error.code));
+    } catch (_) {
+      emit(
+        const AuthFailure(
+          'تعذر إرسال رابط تسجيل الدخول. يرجى المحاولة مرة أخرى.',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onEmailLinkOpened(
+    EmailLinkOpened event,
+    Emitter<AuthState> emit,
+  ) => _authenticate(
+    () => completeEmailLinkSignIn(event.emailLink),
+    emit,
+    AuthProviderType.email,
+  );
 
   Future<void> _authenticate(
     Future<AuthUser> Function() action,

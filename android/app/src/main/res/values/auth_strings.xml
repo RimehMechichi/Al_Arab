@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Replace both values with those from Meta for Developers before testing Facebook login. -->
-    <string name="facebook_app_id">0</string>
-    <string name="facebook_client_token">REPLACE_WITH_FACEBOOK_CLIENT_TOKEN</string>
+    <string name="app_name">alarab</string>
+    <string name="facebook_app_id" translatable="false">1419002236959446</string>
+    <string name="fb_login_protocol_scheme" translatable="false">fb1419002236959446</string>
+    <string name="facebook_client_token" translatable="false">c3a20224874c57f08ff831b8452ce086</string>
 </resources>
